@@ -2555,6 +2555,111 @@
     "text": "Reflection Prompts\nWrite a 200–300 word reflection on Blackboard for EL-02. Address all three prompts:\n1. The memory hierarchy. Describe in your own words the difference between the GPU’s on-chip memory and its off-chip DRAM. How does this map to the distinction between shared memory and global memory in Numba? (Hint: what we call “shared memory” in CUDA lives on-chip.)\n2. Threads and arithmetic units. The video shows how many ALUs (arithmetic logic units) a modern GPU packs onto a chip. Why does having thousands of arithmetic units only help if you also have enough work to keep them busy? Connect this to something you observed in Lab 06 (GPU timing).\n3. The bottleneck. After watching, what do you think is the main bottleneck in a typical GPU computation — the arithmetic units running out of work, or the memory system not supplying data fast enough? What evidence from the video or from your labs supports your answer?"
   },
   {
+    "objectID": "cosc435/notes/23.html#plan",
+    "href": "cosc435/notes/23.html#plan",
+    "title": "Image Processing and ML Inference",
+    "section": "Plan",
+    "text": "Plan\n\nA complete, realistic pipeline: load an image, process it on the GPU, save the result\nWhere each stage maps to something you’ve already learned\nWhy this shape (load → transfer → compute → transfer → save) is also the capstone’s shape\n\n\n~1 min. Synthesis lecture: the goal is showing students that Modules 2–6 already taught them everything a real pipeline needs, not introducing new mechanics."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#the-full-pipeline-end-to-end",
+    "href": "cosc435/notes/23.html#the-full-pipeline-end-to-end",
+    "title": "Image Processing and ML Inference",
+    "section": "The Full Pipeline, End to End",
+    "text": "The Full Pipeline, End to End\n\n\n~3 min. Walk the figure left-to-right along the top, then right-to-left along the bottom. It’s Module 6’s three-step cycle (transfer, compute, transfer back) with real disk I/O bookending it. Point at the two orange arrows: everything this part teaches is about keeping it to those two."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#stage-1-load-and-decode",
+    "href": "cosc435/notes/23.html#stage-1-load-and-decode",
+    "title": "Image Processing and ML Inference",
+    "section": "Stage 1: Load and Decode",
+    "text": "Stage 1: Load and Decode\nfrom PIL import Image\nimport numpy as np\n\nimg = Image.open(\"photo.jpg\").convert(\"RGB\")   # decode: CPU work\narr = np.array(img, dtype=np.uint8)            # an ordinary NumPy array\nprint(arr.shape, arr.dtype)\n\nOutput (for a 1080p photo): (1080, 1920, 3) uint8\n\n\n\nDecoding a compressed format (JPEG, PNG) into raw pixels happens on the CPU. There’s no need to change that\nThe result is a 3D array: (height, width, channels). .convert(\"RGB\") guarantees 3 channels even if a PNG has transparency\nA real pipeline also picks a batch here: load many images and process them together, so the GPU’s fixed overhead is paid once (Module 1’s “when does the GPU lose”, Module 3’s timing sweep)\n\n\n~2 min. Worth naming: some pipelines do decode on the GPU (NVIDIA’s nvJPEG library), but that’s beyond this course. The point is recognizing which stages are naturally CPU work and which are naturally GPU work."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#stage-2a-transfer-then-grayscale",
+    "href": "cosc435/notes/23.html#stage-2a-transfer-then-grayscale",
+    "title": "Image Processing and ML Inference",
+    "section": "Stage 2a: Transfer, Then Grayscale",
+    "text": "Stage 2a: Transfer, Then Grayscale\nimport cupy as cp\n\nrgb = cp.asarray(arr).astype(cp.float32)     # ① host → device, once\n\n# Grayscale: a weighted sum of the three color channels\ngray = (0.299 * rgb[:, :, 0]\n      + 0.587 * rgb[:, :, 1]\n      + 0.114 * rgb[:, :, 2])                # shape (H, W), float32\n\nGrayscale is element-wise: each output pixel depends only on the same pixel’s three channels (Module 2’s “one thread, one output” shape, written as CuPy ops)\nConvert to float32 first: uint8 * 0.299 would silently give float64, which is slower on the GPU and twice the memory\n\n\n~2 min. The weights (0.299, 0.587, 0.114) are the standard luma weights: green counts most because the eye is most sensitive to it. Not examinable; mention only if asked."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#stage-2b-blur-with-your-module-3-kernel",
+    "href": "cosc435/notes/23.html#stage-2b-blur-with-your-module-3-kernel",
+    "title": "Image Processing and ML Inference",
+    "section": "Stage 2b: Blur with Your Module 3 Kernel",
+    "text": "Stage 2b: Blur with Your Module 3 Kernel\nfrom numba import cuda\n# box_blur_2d: the Module 3 kernel, copied in unchanged\n\nH, W = gray.shape\nblurred = cp.empty_like(gray)                 # output, allocated on the GPU\nthreads = (16, 16)\nblocks  = ((H + 15) // 16, (W + 15) // 16)\nbox_blur_2d[blocks, threads](gray, blurred, H, W, 2)   # 5×5 window\n\nA blur is a stencil (Module 3): each output pixel reads a neighborhood, clamped at the image edges\nThe Numba kernel runs directly on CuPy arrays, with no copy (Module 6’s zero-copy interop)\nMix freely: CuPy for standard operations, a hand-written kernel when no library call does exactly what you need\n\n\n~3 min. The whole point is recognition: grayscale = element-wise, blur = stencil, applied to real pixels instead of a synthetic array. Nothing here is new syntax. radius=2 means a (2·2+1)² = 25-tap window."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#stage-3-transfer-back-and-save",
+    "href": "cosc435/notes/23.html#stage-3-transfer-back-and-save",
+    "title": "Image Processing and ML Inference",
+    "section": "Stage 3: Transfer Back and Save",
+    "text": "Stage 3: Transfer Back and Save\nresult = cp.asnumpy(blurred)                         # ② device → host, once\nresult = result.clip(0, 255).astype(np.uint8)\nImage.fromarray(result).save(\"blurred.png\")          # encode: CPU work\n\ncp.asnumpy is the second and last PCIe crossing\nA 2D uint8 array saves as a grayscale image; the clip guards against values outside 0–255\nEncoding is CPU work again, mirroring Stage 1\n\n\n~1 min. Short slide; the design lesson is on the next one."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#the-pipeline-lesson-cross-pcie-twice",
+    "href": "cosc435/notes/23.html#the-pipeline-lesson-cross-pcie-twice",
+    "title": "Image Processing and ML Inference",
+    "section": "The Pipeline Lesson: Cross PCIe Twice",
+    "text": "The Pipeline Lesson: Cross PCIe Twice\nWith three processing steps, don’t do this:\nfor step in [to_gray, blur, sharpen]:\n    x_gpu = cp.asarray(x)          # in ...\n    x_gpu = step(x_gpu)\n    x = cp.asnumpy(x_gpu)          # ... and out, every step\n\nDo this:\nx_gpu = cp.asarray(x)              # in, once\nfor step in [to_gray, blur, sharpen]:\n    x_gpu = step(x_gpu)            # stays on the GPU\nx = cp.asnumpy(x_gpu)              # out, once\n\n\n\nA 1080p RGB image in float32 is about 25 MB. At PCIe’s ~16 GB/s that’s ~1.5 ms each way, often longer than the kernel that processes it\nThe first version pays that six times, the second twice: Module 2’s minimize transfers rule, applied to a real pipeline\n\n\n~3 min. This is the practical payoff of Part 1, and it transfers directly to the capstone (Part 3 shows the capstone’s own version of this mistake hiding in the starter code). Arithmetic: 1920 × 1080 × 3 × 4 bytes ≈ 24.9 MB; 24.9 MB / 16 GB/s ≈ 1.6 ms."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#key-takeaways-image-processing",
+    "href": "cosc435/notes/23.html#key-takeaways-image-processing",
+    "title": "Image Processing and ML Inference",
+    "section": "Key Takeaways: Image Processing",
+    "text": "Key Takeaways: Image Processing\n\nA real pipeline is decode → in → compute → out → encode; only the middle is GPU work\nGrayscale is element-wise; blur is a stencil. Both are patterns you’ve already written\nCuPy ops and Numba kernels share GPU arrays with no copying\nCross PCIe once in, once out, no matter how many processing steps sit in between\n\n\n~1 min."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#plan-1",
+    "href": "cosc435/notes/23.html#plan-1",
+    "title": "Image Processing and ML Inference",
+    "section": "Plan",
+    "text": "Plan\n\nThe same pipeline shape, applied to a neural network\nHow PyTorch moves data at realistic scale\nWhat cuDNN does, and why it matters\nBatching, and the connection to large language models\n\n\n~1 min. Builds directly on Module 6’s PyTorch part: that taught the mechanics (tensors, .to(‘cuda’), a forward pass); this part is about doing them well, at realistic scale."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#recap-the-forward-pass-at-toy-scale",
+    "href": "cosc435/notes/23.html#recap-the-forward-pass-at-toy-scale",
+    "title": "Image Processing and ML Inference",
+    "section": "Recap: The Forward Pass, at Toy Scale",
+    "text": "Recap: The Forward Pass, at Toy Scale\nx_gpu = x_cpu.to('cuda')          # in\nwith torch.no_grad():\n    logits_gpu = model(x_gpu)     # compute, entirely on the GPU\nlogits_cpu = logits_gpu.cpu()     # out\n\nModule 6 ran this on one batch of 32 inputs: enough to learn the mechanics\nIt’s Part 1’s pipeline again: in, compute, out\nThe question now: what changes when the model is large, data keeps arriving, and speed matters?\n\n\n~2 min. Don’t re-teach Module 6; just anchor this part against it."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#how-pytorch-really-moves-data",
+    "href": "cosc435/notes/23.html#how-pytorch-really-moves-data",
+    "title": "Image Processing and ML Inference",
+    "section": "How PyTorch Really Moves Data",
+    "text": "How PyTorch Really Moves Data\nloader = DataLoader(dataset, batch_size=256, pin_memory=True)\n\nfor x_cpu, _ in loader:\n    x_gpu = x_cpu.to('cuda', non_blocking=True)   # copy can overlap compute\n    with torch.no_grad():\n        preds = model(x_gpu).argmax(dim=1)\n\nReal systems stream batches: the next batch is copied while the GPU works on the current one\npin_memory=True puts each batch in page-locked host memory, which the GPU can copy from directly and faster\nnon_blocking=True lets that copy overlap with GPU compute instead of the CPU and GPU taking turns\n\n\nIt’s Module 2’s PCIe lesson again, implemented by a library. Recognizing the problem matters more than memorizing this API; you won’t be asked to write it.\n\n~3 min. Keep this at the concept level. “Page-locked” = the OS promises not to move or swap that memory, so the GPU’s copy engine can read it directly; ordinary memory has to be staged through a pinned buffer first."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#what-cudnn-does",
+    "href": "cosc435/notes/23.html#what-cudnn-does",
+    "title": "Image Processing and ML Inference",
+    "section": "What cuDNN Does",
+    "text": "What cuDNN Does\n\ncuDNN (from Module 6’s library list) is NVIDIA’s library of hand-tuned neural-network building blocks: convolutions, pooling, activations, normalization\nA convolution (the core of image networks) is a weighted stencil: Module 3’s box blur, with learned weights instead of equal ones\n\n\n\nIt can be computed several genuinely different ways:\n\nas a direct stencil (Module 3’s territory)\nreshaped into one big matrix multiply (Module 6’s @ / cuBLAS territory)\nvia FFTs or other tricks\n\nWhich is fastest depends on the exact layer shape\n\n\n~2 min. The “matrix multiply” route copies each input window into a row of a big matrix (im2col) and multiplies by the stacked filters; mention only if asked."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#batching-strategy",
+    "href": "cosc435/notes/23.html#batching-strategy",
+    "title": "Image Processing and ML Inference",
+    "section": "Batching Strategy",
+    "text": "Batching Strategy\n\n\nOne input at a time pays the fixed overhead 32 times and leaves the GPU mostly idle (Module 1’s “problem too small”)\nBatching: stack many inputs into one tensor, run the forward pass once\n\n\n~2 min. Point at the gray blocks first: same total useful work in both rows, but the top row is mostly overhead."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#the-llm-connection",
+    "href": "cosc435/notes/23.html#the-llm-connection",
+    "title": "Image Processing and ML Inference",
+    "section": "The LLM Connection",
+    "text": "The LLM Connection\n\nLarge language models (chatbots, code assistants) are, at their core, a huge, repeated sequence of matrix multiplies: Module 6’s @, with billions of parameters\nText is generated one token at a time: a full forward pass per token, chained many times\n\n\n\nEach token’s forward pass must read every weight from GPU memory\nA 7-billion-parameter model in 16-bit floats is ~14 GB of weights. At a T4’s ~320 GB/s, just reading them takes ~44 ms, so ≤ ~23 tokens/s, no matter how fast the arithmetic is\n\n\n~3 min. Do the arithmetic on the board: 7e9 × 2 bytes = 14 GB; 14 GB / 320 GB/s ≈ 0.044 s. A T4 has 16 GB, so this model just barely fits."
+  },
+  {
+    "objectID": "cosc435/notes/23.html#key-takeaways-ml-inference",
+    "href": "cosc435/notes/23.html#key-takeaways-ml-inference",
+    "title": "Image Processing and ML Inference",
+    "section": "Key Takeaways: ML Inference",
+    "text": "Key Takeaways: ML Inference\n\nInference is Part 1’s pipeline again: in, compute, out\nLibraries overlap transfers with compute (pin_memory, non_blocking)\ncuDNN picks the fastest convolution algorithm for each layer: a convolution is a stencil that can also be a matmul\nBatching trades per-input latency for throughput\nLLM generation is usually bandwidth-bound: reading the weights, not the math, sets the speed\n\n\n~1 min."
+  },
+  {
     "objectID": "cosc435/notes/21.html#todays-plan",
     "href": "cosc435/notes/21.html#todays-plan",
     "title": "PyTorch GPU Basics",
@@ -14378,6 +14483,55 @@
     "text": "Checkpoint Preview\nCheckpoint CK-12 will ask you to:\n\nTransfer a NumPy matrix to the GPU as a CuPy array\nCompute a row-wise softmax on the GPU, choosing the right axis and keeping dimensions for broadcasting\nMake it numerically stable: the inputs are large enough that a naive exp() overflows float32\nReduce on the GPU and bring results back as NumPy arrays / Python floats"
   },
   {
+    "objectID": "cosc435/notes/22.html#todays-plan",
+    "href": "cosc435/notes/22.html#todays-plan",
+    "title": "The GPU Ecosystem",
+    "section": "Today’s Plan",
+    "text": "Today’s Plan\n\nBeyond CUDA: what other GPU programming ecosystems exist, and why\nWhere the field is heading, and what that means for your career\nCapstone kickoff: the project you’ve been building toward officially starts today\n\n\n~1 min. This is the last Module 6 session before Fall Break (Nov 25/27, no class) — Module 7’s capstone-focused lectures don’t resume until Nov 30. Keep the ecosystem survey brisk; leave real time for the kickoff logistics, since team formation needs to happen before the break."
+  },
+  {
+    "objectID": "cosc435/notes/22.html#cuda-isnt-the-only-gpu-language",
+    "href": "cosc435/notes/22.html#cuda-isnt-the-only-gpu-language",
+    "title": "The GPU Ecosystem",
+    "section": "CUDA Isn’t the Only GPU Language",
+    "text": "CUDA Isn’t the Only GPU Language\n\nEverything this semester used CUDA, NVIDIA’s platform: the most mature, most widely used, with the deepest libraries (Nov 16’s cuBLAS, cuDNN, …)\nBut CUDA runs only on NVIDIA hardware\n\n\n\n\n\n\n\n\n\n\n\nRuns on\nHow you write kernels\n\n\n\n\nHIP\nAMD GPUs (and NVIDIA)\nC++ almost identical to CUDA; tools (hipify) translate CUDA source\n\n\nOpenACC\nNVIDIA, AMD, multicore CPUs\nDirectives on ordinary loops (#pragma acc in C/C++); the compiler writes the kernel\n\n\nWebGPU\nAny GPU, inside a web browser\nKernels in WGSL, launched from JavaScript\n\n\nMetal\nApple GPUs (Mac, iPhone, iPad)\nMetal Shading Language (C++-based)\n\n\n\n\n~4 min. Frame this as “the landscape,” not “you need to learn these too.” If time allows, ask if anyone has encountered any of these (WebGPU shows up in browser-based ML demos; Metal matters to anyone doing iOS/Mac development). Intel’s equivalent is SYCL / oneAPI, if anyone asks. In Fortran, OpenACC directives are !$acc comments; in C/C++ they’re pragmas."
+  },
+  {
+    "objectID": "cosc435/notes/22.html#same-ideas-different-names",
+    "href": "cosc435/notes/22.html#same-ideas-different-names",
+    "title": "The GPU Ecosystem",
+    "section": "Same Ideas, Different Names",
+    "text": "Same Ideas, Different Names\n\n\n\n\n\n\n\n\n\nThis course (Numba)\nHIP\nMetal\nWebGPU (WGSL)\n\n\n\n\nthread block\nblock\nthreadgroup\nworkgroup\n\n\ncuda.shared.array\n__shared__\nthreadgroup memory\nvar&lt;workgroup&gt;\n\n\ncuda.syncthreads()\n__syncthreads()\nthreadgroup_barrier(...)\nworkgroupBarrier()\n\n\nwarp (32 threads)\nwavefront (64 on most AMD data-centre GPUs)\nSIMD-group\nsubgroup\n\n\n\n\nTiling, coalescing, reductions and barriers carry straight over. What changes is syntax and a few numbers (like the warp size).\n\n~2 min. This table is the concrete evidence for the next slide’s last bullet. Students who did Module 4’s tiled matmul could read a Metal or WGSL tiled matmul and recognize every part."
+  },
+  {
+    "objectID": "cosc435/notes/22.html#why-so-many-approaches",
+    "href": "cosc435/notes/22.html#why-so-many-approaches",
+    "title": "The GPU Ecosystem",
+    "section": "Why So Many Approaches?",
+    "text": "Why So Many Approaches?\n\nVendor lock-in is the core tension: CUDA’s maturity comes from being NVIDIA-only; each alternative trades some of that depth for hardware CUDA can’t reach\nAbstraction level varies on purpose: OpenACC gives up fine control (no hand-tuned launch configuration) for a much lower barrier to parallelizing existing code\nWhere code runs matters more and more: WebGPU exists because browser and edge-device GPU compute is a growing category CUDA doesn’t serve\n\n\nNone of these replace what you learned. The concepts (thread parallelism, the memory hierarchy, minimizing host↔︎device transfer, avoiding divergence) transfer directly; only the syntax differs.\n\n~2 min. This is the reassuring payoff of the survey: students haven’t learned “a CUDA course,” they’ve learned GPU programming concepts that CUDA happens to be an excellent vehicle for teaching. That transfers."
+  },
+  {
+    "objectID": "cosc435/notes/22.html#where-the-field-is-heading",
+    "href": "cosc435/notes/22.html#where-the-field-is-heading",
+    "title": "The GPU Ecosystem",
+    "section": "Where the Field Is Heading",
+    "text": "Where the Field Is Heading\n\nHigher-level kernel languages: tools like Triton let you write GPU kernels in Python at the level of tiles, with the compiler handling details you managed by hand (like shared memory)\nLower precision for AI: 16-bit and 8-bit number formats on dedicated matrix units (tensor cores) trade precision for much higher throughput: the float32-vs-float64 trade-off from Lab 5, pushed further\nPortability: more code written once for several vendors (HIP, SYCL, WebGPU), as AI demand pushes non-NVIDIA hardware\n\n\n~2 min. Keep this to recognition — the point is that Modules 3–5’s ideas (tiles, memory hierarchy, precision trade-offs) are exactly what these newer tools automate or push further. Lab 5’s float64-accumulator trap is the precision callback."
+  },
+  {
+    "objectID": "cosc435/notes/22.html#career-context",
+    "href": "cosc435/notes/22.html#career-context",
+    "title": "The GPU Ecosystem",
+    "section": "Career Context",
+    "text": "Career Context\n\nGPU programming has moved from a niche graphics/HPC specialty to a broadly in-demand skill: ML/AI infrastructure, scientific computing, finance, genomics, robotics, real-time graphics\nThis course’s concepts (occupancy, coalescing, shared-memory tiling, reduction/scan) are what working GPU engineers reason about daily, whatever the language or vendor\n\n\n\nThe library-vs-custom-kernel judgment from Nov 16 (C6.3) is itself a career skill: most jobs involve far more “which existing tool solves this?” than “write a kernel from scratch”\nKnowing when not to hand-roll something is as valuable as knowing how\n\n\n~2 min. Good moment to connect back to Module 1’s opening pitch (“GPU programming is one of the most in-demand skills in computing”) — this slide is that promise, revisited with a full semester of concrete skill behind it instead of just a claim."
+  },
+  {
+    "objectID": "cosc435/notes/22.html#key-takeaways-the-ecosystem",
+    "href": "cosc435/notes/22.html#key-takeaways-the-ecosystem",
+    "title": "The GPU Ecosystem",
+    "section": "Key Takeaways: The Ecosystem",
+    "text": "Key Takeaways: The Ecosystem\n\nCUDA is the most mature GPU platform, but not the only one: HIP, OpenACC, WebGPU and Metal reach other hardware\nThe concepts from this course transfer; the vocabulary changes (block ↔︎ workgroup ↔︎ threadgroup)\nThe capstone is the Module 0 teaser, built from every module’s pieces: find a teammate before the break\n\n\n~1 min."
+  },
+  {
     "objectID": "cosc435/notes/el1.html",
     "href": "cosc435/notes/el1.html",
     "title": "EL-01: The Shape of a Dot Product",
@@ -14410,7 +14564,7 @@
     "href": "cosc435/notes/index.html",
     "title": "COSC435 — Slides",
     "section": "",
-    "text": "Lecture slide decks for COSC435.\n\n\n\n\n\n\n    \n      \n      \n    \n\n\n\n\n\n\nTitle\n\n\n\nDescription\n\n\n\n\n\n\n\n\nIntroduction\n\n\n\n\n\n\n\n\n\nPython for Java Developers\n\n\n\n\n\n\n\n\n\nNumPy Foundations\n\n\n\n\n\n\n\n\n\nThe End of Free Lunch\n\n\n\n\n\n\n\n\n\nCPU vs. GPU Design Philosophy\n\n\n\n\n\n\n\n\n\nInside a GPU\n\n\n\n\n\n\n\n\n\nThe Execution Model\n\n\n\n\n\n\n\n\n\nGPU Memory Hierarchy\n\n\n\n\n\n\n\n\n\nWarps, Occupancy & Divergence\n\n\n\n\n\n\n\n\n\nKernel Design Patterns & Debugging\n\n\n\n\n\n\n\n\n\nProfiling GPU Kernels\n\n\n\n\n\n\n\n\n\nStencil Kernels\n\n\n\n\n\n\n\n\n\nMemory Coalescing\n\n\n\n\n\n\n\n\n\nShared Memory\n\n\n\n\n\n\n\n\n\nTiled matrix multiply\n\n\n\n\n\n\n\n\n\nParallel Reduction\n\n\n\n\n\n\n\n\n\nPrefix Scan\n\n\n\n\n\n\n\n\n\nHistograms & Atomic Operations\n\n\n\n\n\n\n\n\n\nCuPy\n\n\n\n\n\n\n\n\n\nPyTorch GPU Basics\n\n\n\n\n\n\n\n\n\nEL-01: The Shape of a Dot Product\n\n\n\n\n\n\n\n\n\nEL-02: Inside a GPU — The Hardware Behind the Code\n\n\n\n\n\n\n\n\n\nNo matching items"
+    "text": "Lecture slide decks for COSC435.\n\n\n\n\n\n\n    \n      \n      \n    \n\n\n\n\n\n\nTitle\n\n\n\nDescription\n\n\n\n\n\n\n\n\nIntroduction\n\n\n\n\n\n\n\n\n\nPython for Java Developers\n\n\n\n\n\n\n\n\n\nNumPy Foundations\n\n\n\n\n\n\n\n\n\nThe End of Free Lunch\n\n\n\n\n\n\n\n\n\nCPU vs. GPU Design Philosophy\n\n\n\n\n\n\n\n\n\nInside a GPU\n\n\n\n\n\n\n\n\n\nThe Execution Model\n\n\n\n\n\n\n\n\n\nGPU Memory Hierarchy\n\n\n\n\n\n\n\n\n\nWarps, Occupancy & Divergence\n\n\n\n\n\n\n\n\n\nKernel Design Patterns & Debugging\n\n\n\n\n\n\n\n\n\nProfiling GPU Kernels\n\n\n\n\n\n\n\n\n\nStencil Kernels\n\n\n\n\n\n\n\n\n\nMemory Coalescing\n\n\n\n\n\n\n\n\n\nShared Memory\n\n\n\n\n\n\n\n\n\nTiled matrix multiply\n\n\n\n\n\n\n\n\n\nParallel Reduction\n\n\n\n\n\n\n\n\n\nPrefix Scan\n\n\n\n\n\n\n\n\n\nHistograms & Atomic Operations\n\n\n\n\n\n\n\n\n\nCuPy\n\n\n\n\n\n\n\n\n\nPyTorch GPU Basics\n\n\n\n\n\n\n\n\n\nThe GPU Ecosystem\n\n\n\n\n\n\n\n\n\nImage Processing and ML Inference\n\n\n\n\n\n\n\n\n\nEL-01: The Shape of a Dot Product\n\n\n\n\n\n\n\n\n\nEL-02: Inside a GPU — The Hardware Behind the Code\n\n\n\n\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "cosc435/slides/module01-why-gpus.html#todays-plan",
@@ -15057,270 +15211,298 @@
     "text": "Looking Ahead\n\nLab 11 (Fri, Nov 13): Prefix scan, serial to GPU — CK-11 same day\nQuiz 6 (Mon, Nov 16): two code problems: a stride-halving reduction (Nov 2) and a stencil boundary policy (Lab 7). Scan and atomics aren’t on it\nModule 6 starts Nov 16: CuPy, NumPy-style code that runs on the GPU, and when to reach for a library instead of writing a kernel\n\n\n~1 min. Closing pointer slide. Quiz 06 is CodeCheck (C5.1 reduction, C5.3 stencil boundary) — see quizzes/quiz-competency-map.md. Prefix scan was dropped from the quiz as too large for a quiz-sized code gap; it’s assessed by Lab 11 / CK-11."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#todays-plan",
-    "href": "cosc435/slides/module07-capstone.html#todays-plan",
+    "objectID": "cosc435/slides/module07-capstone.html#plan",
+    "href": "cosc435/slides/module07-capstone.html#plan",
     "title": "Module 7: Applications & Capstone",
-    "section": "Today’s Plan",
-    "text": "Today’s Plan\n\nA complete, realistic pipeline: load an image, process it on the GPU, get the result back\nWhere each stage of that pipeline maps to what you’ve already learned this semester\nWhy this exact shape — load → transfer → compute → transfer → save — is also the capstone’s shape\n\n\n~1 min. Full 50-min session, no quiz. This is a synthesis lecture — the goal is showing students that Modules 2-6 already taught them everything needed for a complete, real pipeline, not introducing new mechanics."
+    "section": "Plan",
+    "text": "Plan\n\nA complete, realistic pipeline: load an image, process it on the GPU, save the result\nWhere each stage maps to something you’ve already learned\nWhy this shape (load → transfer → compute → transfer → save) is also the capstone’s shape\n\n\n~1 min. Synthesis lecture: the goal is showing students that Modules 2–6 already taught them everything a real pipeline needs, not introducing new mechanics."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#the-full-pipeline-end-to-end",
     "href": "cosc435/slides/module07-capstone.html#the-full-pipeline-end-to-end",
     "title": "Module 7: Applications & Capstone",
     "section": "The Full Pipeline, End to End",
-    "text": "The Full Pipeline, End to End\nDisk (JPEG/PNG file)\n   │  decode — turn compressed bytes into a raw pixel array\n   ▼\nHost (NumPy array, shape (H, W, 3), uint8)\n   │  cuda.to_device() / cp.asarray()          ← Module 2 / Module 6\n   ▼\nDevice (GPU memory)\n   │  process — one or more GPU kernels or CuPy ops\n   ▼\nDevice (GPU memory, transformed)\n   │  copy_to_host() / cp.asnumpy()            ← Module 2 / Module 6\n   ▼\nHost (NumPy array)\n   │  encode — turn the array back into a file format\n   ▼\nDisk (result image) or display\n\nEvery arrow in this diagram is something you’ve already written this semester — a decode/encode step (ordinary Python, not GPU-specific) bookending a host↔︎device transfer and a GPU compute stage\nThe “process” stage is where your semester’s kernel-writing skills (Modules 2-5) or library calls (Module 6) actually do the work\n\n\n~3 min. This diagram is worth drawing on the board from memory — it’s the same “three-step cycle” from Module 6’s CuPy lecture (transfer, compute, transfer back), just with real disk I/O bookending it this time."
+    "text": "The Full Pipeline, End to End\n\n\n~3 min. Walk the figure left-to-right along the top, then right-to-left along the bottom. It’s Module 6’s three-step cycle (transfer, compute, transfer back) with real disk I/O bookending it. Point at the two orange arrows: everything this part teaches is about keeping it to those two."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#stage-1-load-and-decode",
     "href": "cosc435/slides/module07-capstone.html#stage-1-load-and-decode",
     "title": "Module 7: Applications & Capstone",
     "section": "Stage 1: Load and Decode",
-    "text": "Stage 1: Load and Decode\nfrom PIL import Image\nimport numpy as np\n\nimg = Image.open(\"photo.jpg\")            # decode — ordinary CPU work, not GPU\narr = np.array(img, dtype=np.uint8)      # shape (H, W, 3) — a NumPy array\nprint(arr.shape, arr.dtype)\n\nDecoding a compressed image format (JPEG, PNG) into a raw pixel array happens on the CPU — this step has nothing to do with the GPU, and there’s no reason to change that\nThe result is an ordinary NumPy array — a 3D array of (height, width, channels) — exactly the kind of array-shaped data every GPU technique this semester has assumed\nThis is also where a real pipeline decides on a batch: loading and processing many images together, rather than one at a time, to better amortize GPU overhead (Module 3’s fixed-overhead-vs-problem-size lesson, applied directly)\n\n\n~2 min. Worth naming explicitly: decoding is not a GPU task — some pipelines do move decoding to the GPU (NVIDIA’s nvJPEG library exists for exactly this), but that’s beyond this course’s scope. The point here is recognizing which stages are naturally CPU work and which are naturally GPU work."
+    "text": "Stage 1: Load and Decode\nfrom PIL import Image\nimport numpy as np\n\nimg = Image.open(\"photo.jpg\").convert(\"RGB\")   # decode: CPU work\narr = np.array(img, dtype=np.uint8)            # an ordinary NumPy array\nprint(arr.shape, arr.dtype)\n\nOutput (for a 1080p photo): (1080, 1920, 3) uint8\n\n\n\nDecoding a compressed format (JPEG, PNG) into raw pixels happens on the CPU. There’s no need to change that\nThe result is a 3D array: (height, width, channels). .convert(\"RGB\") guarantees 3 channels even if a PNG has transparency\nA real pipeline also picks a batch here: load many images and process them together, so the GPU’s fixed overhead is paid once (Module 1’s “when does the GPU lose”, Module 3’s timing sweep)\n\n\n~2 min. Worth naming: some pipelines do decode on the GPU (NVIDIA’s nvJPEG library), but that’s beyond this course. The point is recognizing which stages are naturally CPU work and which are naturally GPU work."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#stage-2-transfer-and-process",
-    "href": "cosc435/slides/module07-capstone.html#stage-2-transfer-and-process",
+    "objectID": "cosc435/slides/module07-capstone.html#stage-2a-transfer-then-grayscale",
+    "href": "cosc435/slides/module07-capstone.html#stage-2a-transfer-then-grayscale",
     "title": "Module 7: Applications & Capstone",
-    "section": "Stage 2: Transfer and Process",
-    "text": "Stage 2: Transfer and Process\nimport cupy as cp\n\narr_gpu = cp.asarray(arr)                       # host → device (Module 6)\n\n# Grayscale: a weighted sum across the color channels — an element-wise op\ngray_gpu = (0.299 * arr_gpu[:, :, 0]\n          + 0.587 * arr_gpu[:, :, 1]\n          + 0.114 * arr_gpu[:, :, 2])\n\n# Box blur: a 2D stencil, exactly Module 3's box-blur kernel — could be\n# written as a @cuda.jit kernel instead of a CuPy call, same underlying idea\nblurred_gpu = box_blur_2d_kernel(gray_gpu, radius=2)\n\nGrayscale conversion is a straightforward element-wise operation — the same “one thread/one CuPy op, one output” shape used everywhere since Module 2\nBlurring is a stencil (Module 3) — each output pixel depends on a neighborhood of inputs, with a boundary condition needed at the image edges\nA real pipeline mixes both styles freely: CuPy for standard operations, a hand-written Numba kernel for anything with no library equivalent — exactly Module 6’s CuPy-vs-Numba decision, applied to image processing specifically\n\n\n~4 min. This slide’s whole point is recognition: grayscale = Module 2’s element-wise pattern, blur = Module 3’s stencil pattern, applied to real pixel data instead of a synthetic array. Nothing here is new syntax."
+    "section": "Stage 2a: Transfer, Then Grayscale",
+    "text": "Stage 2a: Transfer, Then Grayscale\nimport cupy as cp\n\nrgb = cp.asarray(arr).astype(cp.float32)     # ① host → device, once\n\n# Grayscale: a weighted sum of the three color channels\ngray = (0.299 * rgb[:, :, 0]\n      + 0.587 * rgb[:, :, 1]\n      + 0.114 * rgb[:, :, 2])                # shape (H, W), float32\n\nGrayscale is element-wise: each output pixel depends only on the same pixel’s three channels (Module 2’s “one thread, one output” shape, written as CuPy ops)\nConvert to float32 first: uint8 * 0.299 would silently give float64, which is slower on the GPU and twice the memory\n\n\n~2 min. The weights (0.299, 0.587, 0.114) are the standard luma weights: green counts most because the eye is most sensitive to it. Not examinable; mention only if asked."
+  },
+  {
+    "objectID": "cosc435/slides/module07-capstone.html#stage-2b-blur-with-your-module-3-kernel",
+    "href": "cosc435/slides/module07-capstone.html#stage-2b-blur-with-your-module-3-kernel",
+    "title": "Module 7: Applications & Capstone",
+    "section": "Stage 2b: Blur with Your Module 3 Kernel",
+    "text": "Stage 2b: Blur with Your Module 3 Kernel\nfrom numba import cuda\n# box_blur_2d: the Module 3 kernel, copied in unchanged\n\nH, W = gray.shape\nblurred = cp.empty_like(gray)                 # output, allocated on the GPU\nthreads = (16, 16)\nblocks  = ((H + 15) // 16, (W + 15) // 16)\nbox_blur_2d[blocks, threads](gray, blurred, H, W, 2)   # 5×5 window\n\nA blur is a stencil (Module 3): each output pixel reads a neighborhood, clamped at the image edges\nThe Numba kernel runs directly on CuPy arrays, with no copy (Module 6’s zero-copy interop)\nMix freely: CuPy for standard operations, a hand-written kernel when no library call does exactly what you need\n\n\n~3 min. The whole point is recognition: grayscale = element-wise, blur = stencil, applied to real pixels instead of a synthetic array. Nothing here is new syntax. radius=2 means a (2·2+1)² = 25-tap window."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#stage-3-transfer-back-and-save",
     "href": "cosc435/slides/module07-capstone.html#stage-3-transfer-back-and-save",
     "title": "Module 7: Applications & Capstone",
     "section": "Stage 3: Transfer Back and Save",
-    "text": "Stage 3: Transfer Back and Save\nresult_cpu = cp.asnumpy(blurred_gpu)             # device → host (Module 6)\nresult_img = Image.fromarray(result_cpu.astype(np.uint8))\nresult_img.save(\"blurred_photo.jpg\")             # encode — CPU work again\n\nThe device→host transfer is the same call from Module 6’s three-step cycle — and, per Module 4’s PCIe-bottleneck lesson, this is the most expensive single step in the whole pipeline per byte moved\nSaving (encoding back to a compressed format) is CPU work again, mirroring the load stage\nThe pipeline-design lesson: minimize the number of host↔︎device round trips. If you had five processing steps to apply, you’d transfer once, run all five GPU operations back-to-back, and transfer back once — not transfer, process, transfer back, transfer again, process, transfer back (Module 2’s “minimize transfers” rule, applied to a realistic multi-step pipeline)\n\n\n~2 min. This is the practical payoff of the whole session — the diagram’s five stages exist to set up this one design principle, which transfers directly to the capstone’s own pipeline (next session’s framing, and Dec 4’s spec walkthrough)."
+    "text": "Stage 3: Transfer Back and Save\nresult = cp.asnumpy(blurred)                         # ② device → host, once\nresult = result.clip(0, 255).astype(np.uint8)\nImage.fromarray(result).save(\"blurred.png\")          # encode: CPU work\n\ncp.asnumpy is the second and last PCIe crossing\nA 2D uint8 array saves as a grayscale image; the clip guards against values outside 0–255\nEncoding is CPU work again, mirroring Stage 1\n\n\n~1 min. Short slide; the design lesson is on the next one."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#this-week",
-    "href": "cosc435/slides/module07-capstone.html#this-week",
+    "objectID": "cosc435/slides/module07-capstone.html#the-pipeline-lesson-cross-pcie-twice",
+    "href": "cosc435/slides/module07-capstone.html#the-pipeline-lesson-cross-pcie-twice",
     "title": "Module 7: Applications & Capstone",
-    "section": "This Week",
-    "text": "This Week\n\nDec 2 (next lecture): ML inference on GPU — the same load→transfer→process→transfer pipeline shape, applied to a neural network instead of an image filter\nThis pipeline shape — and the “minimize transfers” lesson specifically — is exactly the shape the capstone’s own pipeline takes (embeddings in, similarity computed on GPU, top-K results out)\n\n\n~1 min. Closing pointer slide."
+    "section": "The Pipeline Lesson: Cross PCIe Twice",
+    "text": "The Pipeline Lesson: Cross PCIe Twice\nWith three processing steps, don’t do this:\nfor step in [to_gray, blur, sharpen]:\n    x_gpu = cp.asarray(x)          # in ...\n    x_gpu = step(x_gpu)\n    x = cp.asnumpy(x_gpu)          # ... and out, every step\n\nDo this:\nx_gpu = cp.asarray(x)              # in, once\nfor step in [to_gray, blur, sharpen]:\n    x_gpu = step(x_gpu)            # stays on the GPU\nx = cp.asnumpy(x_gpu)              # out, once\n\n\n\nA 1080p RGB image in float32 is about 25 MB. At PCIe’s ~16 GB/s that’s ~1.5 ms each way, often longer than the kernel that processes it\nThe first version pays that six times, the second twice: Module 2’s minimize transfers rule, applied to a real pipeline\n\n\n~3 min. This is the practical payoff of Part 1, and it transfers directly to the capstone (Part 3 shows the capstone’s own version of this mistake hiding in the starter code). Arithmetic: 1920 × 1080 × 3 × 4 bytes ≈ 24.9 MB; 24.9 MB / 16 GB/s ≈ 1.6 ms."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#todays-plan-1",
-    "href": "cosc435/slides/module07-capstone.html#todays-plan-1",
+    "objectID": "cosc435/slides/module07-capstone.html#key-takeaways-image-processing",
+    "href": "cosc435/slides/module07-capstone.html#key-takeaways-image-processing",
     "title": "Module 7: Applications & Capstone",
-    "section": "Today’s Plan",
-    "text": "Today’s Plan\n\nThe same pipeline shape from Nov 30, applied to a neural network\nHow PyTorch actually moves data for real models — beyond the single-tensor case from Module 6\nWhat cuDNN does, and why it matters specifically for neural-network workloads\nBatching strategy, and the connection to large language models (LLMs)\n\n\n~1 min. Full 50-min session, no quiz. Builds directly on Module 6’s Nov 18 PyTorch session — that session taught the mechanics (tensors, .to('cuda'), forward pass); this session is about doing that mechanics well, at realistic scale."
+    "section": "Key Takeaways: Image Processing",
+    "text": "Key Takeaways: Image Processing\n\nA real pipeline is decode → in → compute → out → encode; only the middle is GPU work\nGrayscale is element-wise; blur is a stencil. Both are patterns you’ve already written\nCuPy ops and Numba kernels share GPU arrays with no copying\nCross PCIe once in, once out, no matter how many processing steps sit in between\n\n\n~1 min."
+  },
+  {
+    "objectID": "cosc435/slides/module07-capstone.html#plan-1",
+    "href": "cosc435/slides/module07-capstone.html#plan-1",
+    "title": "Module 7: Applications & Capstone",
+    "section": "Plan",
+    "text": "Plan\n\nThe same pipeline shape, applied to a neural network\nHow PyTorch moves data at realistic scale\nWhat cuDNN does, and why it matters\nBatching, and the connection to large language models\n\n\n~1 min. Builds directly on Module 6’s PyTorch part: that taught the mechanics (tensors, .to(‘cuda’), a forward pass); this part is about doing them well, at realistic scale."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#recap-the-forward-pass-at-toy-scale",
     "href": "cosc435/slides/module07-capstone.html#recap-the-forward-pass-at-toy-scale",
     "title": "Module 7: Applications & Capstone",
     "section": "Recap: The Forward Pass, at Toy Scale",
-    "text": "Recap: The Forward Pass, at Toy Scale\nx_gpu = x_cpu.to('cuda')\nwith torch.no_grad():\n    logits_gpu = model(x_gpu)\nlogits_cpu = logits_gpu.cpu()\n\nModule 6 (Nov 18) taught this exact pattern on a tiny, single batch of 32 samples — enough to learn the mechanics, not enough to reflect how inference actually runs in production\nToday’s question: what changes when the model is large, the data keeps arriving continuously, and performance actually matters?\n\n\n~2 min. Brief recap slide — don’t re-teach Module 6’s content, just anchor today’s material against it."
+    "text": "Recap: The Forward Pass, at Toy Scale\nx_gpu = x_cpu.to('cuda')          # in\nwith torch.no_grad():\n    logits_gpu = model(x_gpu)     # compute, entirely on the GPU\nlogits_cpu = logits_gpu.cpu()     # out\n\nModule 6 ran this on one batch of 32 inputs: enough to learn the mechanics\nIt’s Part 1’s pipeline again: in, compute, out\nThe question now: what changes when the model is large, data keeps arriving, and speed matters?\n\n\n~2 min. Don’t re-teach Module 6; just anchor this part against it."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#how-pytorch-really-moves-data",
     "href": "cosc435/slides/module07-capstone.html#how-pytorch-really-moves-data",
     "title": "Module 7: Applications & Capstone",
     "section": "How PyTorch Really Moves Data",
-    "text": "How PyTorch Really Moves Data\n\nReal inference systems don’t call .to('cuda') on one batch and stop — they continuously load new data, moving it to the GPU while the previous batch is still being processed\nPyTorch’s DataLoader with pin_memory=True allocates host memory in a way that makes the host→device transfer (Module 2’s PCIe bottleneck, again) faster and lets it overlap with GPU computation, instead of the CPU and GPU strictly taking turns\nThis is the same idea as Module 2’s “minimize and overlap transfers” lesson, implemented for you by a library rather than hand-written — recognizing the underlying problem is more valuable than memorizing this specific API\n\n\n~3 min. Keep this at the concept level — pin_memory and overlapped transfer are real PyTorch features, but this course doesn’t require students to write this code. The goal is recognizing “oh, this is Module 2’s transfer-minimization lesson, industrialized.”"
+    "text": "How PyTorch Really Moves Data\nloader = DataLoader(dataset, batch_size=256, pin_memory=True)\n\nfor x_cpu, _ in loader:\n    x_gpu = x_cpu.to('cuda', non_blocking=True)   # copy can overlap compute\n    with torch.no_grad():\n        preds = model(x_gpu).argmax(dim=1)\n\nReal systems stream batches: the next batch is copied while the GPU works on the current one\npin_memory=True puts each batch in page-locked host memory, which the GPU can copy from directly and faster\nnon_blocking=True lets that copy overlap with GPU compute instead of the CPU and GPU taking turns\n\n\nIt’s Module 2’s PCIe lesson again, implemented by a library. Recognizing the problem matters more than memorizing this API; you won’t be asked to write it.\n\n~3 min. Keep this at the concept level. “Page-locked” = the OS promises not to move or swap that memory, so the GPU’s copy engine can read it directly; ordinary memory has to be staged through a pinned buffer first."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#what-cudnn-does",
     "href": "cosc435/slides/module07-capstone.html#what-cudnn-does",
     "title": "Module 7: Applications & Capstone",
     "section": "What cuDNN Does",
-    "text": "What cuDNN Does\n\ncuDNN (mentioned in Module 6’s library-ecosystem slide) is NVIDIA’s library of hand-tuned neural-network building blocks — convolutions, pooling, activation functions, normalization layers\nA convolution (the core operation in image-processing neural networks) can be computed several genuinely different ways on a GPU — as a direct sliding-window stencil (Module 3’s territory), or by reformulating it as a matrix multiply (Module 6’s @/cuBLAS territory), among others — and the fastest choice depends on the exact layer shape\ncuDNN automatically benchmarks several implementations for your specific layer sizes and picks the fastest one at runtime — the same “which tool for this job” judgment call from Module 6 (CuPy vs. Numba), except cuDNN makes the call for you, per operation, automatically\nPyTorch calls into cuDNN under the hood every time you run a convolutional layer — you never see cuDNN directly, but it’s doing real work every forward pass\n\n\n~3 min. This directly connects Module 3’s stencil framing and Module 6’s library-selection framing to a single real example: a convolution genuinely is a stencil, computed by a library that’s smart enough to also compute it as a matmul when that’s faster."
+    "text": "What cuDNN Does\n\ncuDNN (from Module 6’s library list) is NVIDIA’s library of hand-tuned neural-network building blocks: convolutions, pooling, activations, normalization\nA convolution (the core of image networks) is a weighted stencil: Module 3’s box blur, with learned weights instead of equal ones\n\n\n\nIt can be computed several genuinely different ways:\n\nas a direct stencil (Module 3’s territory)\nreshaped into one big matrix multiply (Module 6’s @ / cuBLAS territory)\nvia FFTs or other tricks\n\nWhich is fastest depends on the exact layer shape\n\n\n~2 min. The “matrix multiply” route copies each input window into a row of a big matrix (im2col) and multiplies by the stacked filters; mention only if asked."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#batching-strategy",
     "href": "cosc435/slides/module07-capstone.html#batching-strategy",
     "title": "Module 7: Applications & Capstone",
     "section": "Batching Strategy",
-    "text": "Batching Strategy\n[DIAGRAM] — Two small bar charts side by side, sharing a y-axis labeled “time.” Left, “batch size = 1”: many thin, short bars in a row, each representing one input processed alone, with a large gray “launch overhead” segment at the base of every single bar (the overhead repeats every time). Right, “batch size = 32”: one much taller bar representing 32 inputs processed together, with a single “launch overhead” segment at its base — proportionally tiny compared to the much larger “useful compute” segment above it. Caption under both: “Same total work, very different overhead-to-work ratio.”\n\nRunning inference one input at a time badly underuses a GPU — the same “problem too small to fill the device” failure mode from Module 1’s “when does the GPU lose” slide\nBatching: group many inputs together into one larger tensor, and run the forward pass once on the whole batch — turning many small, overhead-dominated launches into one large, throughput-dominated one\nLarger batches generally mean better GPU utilization and higher throughput (more total inferences per second) — but also higher latency for any single input (it has to wait for the rest of its batch to arrive) and more GPU memory used at once\nThis is a direct, concrete instance of Module 1’s latency-vs-throughput tradeoff: a production system tunes batch size deliberately, trading a little per-request latency for much better aggregate throughput\n\n\n~3 min. Tie explicitly back to Module 1’s very first architectural framing — latency-optimized vs. throughput-optimized wasn’t just about comparing CPU to GPU, it’s a design knob within GPU workloads too, and batch size is exactly that knob for inference."
+    "text": "Batching Strategy\n\n\nOne input at a time pays the fixed overhead 32 times and leaves the GPU mostly idle (Module 1’s “problem too small”)\nBatching: stack many inputs into one tensor, run the forward pass once\n\n\n~2 min. Point at the gray blocks first: same total useful work in both rows, but the top row is mostly overhead."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#the-llm-connection",
     "href": "cosc435/slides/module07-capstone.html#the-llm-connection",
     "title": "Module 7: Applications & Capstone",
     "section": "The LLM Connection",
-    "text": "The LLM Connection\n\nLarge language models (the kind behind chatbots and code assistants) are, at their computational core, an enormous, repeated sequence of matrix multiplies — the same @ operator from Module 6, just at a scale of billions of parameters\nGenerating text one token at a time (autoregressive generation) means running a forward pass repeatedly, once per output token — each pass is itself a batch-and-inference problem exactly like this session’s content, just chained many times in a row\nLLM inference is famously memory-bandwidth-bound, not compute-bound (Module 1’s arithmetic-intensity preview, Module 4’s roofline model) — moving the model’s billions of parameters from GPU memory to the compute units, over and over, is often the actual bottleneck, not the arithmetic itself\nThis is why LLM-serving hardware emphasizes memory bandwidth and capacity as much as raw FLOPS — a direct, large-scale echo of Module 1’s memory-wall lesson from week 3\n\n\n~3 min. This is the “why does everyone care about GPUs right now” payoff, made concrete with the actual dominant workload — tie it back explicitly to arithmetic intensity (Module 1/4) so it reads as an application of a concept already taught, not a new fact to memorize."
+    "text": "The LLM Connection\n\nLarge language models (chatbots, code assistants) are, at their core, a huge, repeated sequence of matrix multiplies: Module 6’s @, with billions of parameters\nText is generated one token at a time: a full forward pass per token, chained many times\n\n\n\nEach token’s forward pass must read every weight from GPU memory\nA 7-billion-parameter model in 16-bit floats is ~14 GB of weights. At a T4’s ~320 GB/s, just reading them takes ~44 ms, so ≤ ~23 tokens/s, no matter how fast the arithmetic is\n\n\n~3 min. Do the arithmetic on the board: 7e9 × 2 bytes = 14 GB; 14 GB / 320 GB/s ≈ 0.044 s. A T4 has 16 GB, so this model just barely fits."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#this-week-1",
-    "href": "cosc435/slides/module07-capstone.html#this-week-1",
+    "objectID": "cosc435/slides/module07-capstone.html#key-takeaways-ml-inference",
+    "href": "cosc435/slides/module07-capstone.html#key-takeaways-ml-inference",
     "title": "Module 7: Applications & Capstone",
-    "section": "This Week",
-    "text": "This Week\n\nDec 4: Capstone Lab 1 — a full walkthrough of the capstone spec, both milestones, and what’s expected of your team\nDec 7 (following lecture): A survey of GPU computing across industries — training, rendering, genomics, finance\n\n\n~1 min. Closing pointer slide."
+    "section": "Key Takeaways: ML Inference",
+    "text": "Key Takeaways: ML Inference\n\nInference is Part 1’s pipeline again: in, compute, out\nLibraries overlap transfers with compute (pin_memory, non_blocking)\ncuDNN picks the fastest convolution algorithm for each layer: a convolution is a stencil that can also be a matmul\nBatching trades per-input latency for throughput\nLLM generation is usually bandwidth-bound: reading the weights, not the math, sets the speed\n\n\n~1 min."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#todays-plan-2",
-    "href": "cosc435/slides/module07-capstone.html#todays-plan-2",
+    "objectID": "cosc435/slides/module07-capstone.html#plan-2",
+    "href": "cosc435/slides/module07-capstone.html#plan-2",
     "title": "Module 7: Applications & Capstone",
-    "section": "Today’s Plan",
-    "text": "Today’s Plan\n\nThe capstone problem, revisited now that you can actually build it\nBoth milestones (CK-13, CK-14) — what each one asks for, and the code you’ll write\nTeam structure and how grading works\nWhat to do before you leave class today\n\n\n~1 min. In-class work day (per schedule.md: “Team kickoff. Problem selection, data prep, notebook scaffold”). CK-13 is due Dec 1, three days before this session — most teams will already have started; use today for questions, troubleshooting, and previewing CK-14, not a cold-open introduction. Budget the bulk of class time for hands-on work after this walkthrough, not lecture."
+    "section": "Plan",
+    "text": "Plan\n\nThe capstone problem, revisited now that you can build it\nBoth milestones, CK-13 and CK-14: what each asks for, and the code you’ll write\nTeams and grading\nWhat to do before you leave class\n\n\n~1 min. Run this as an in-class work day: keep the walkthrough brisk and leave the bulk of the time for hands-on work. If teams have already started CK-13, use the time for questions, troubleshooting and previewing CK-14."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#the-day-1-teaser-revisited",
-    "href": "cosc435/slides/module07-capstone.html#the-day-1-teaser-revisited",
+    "objectID": "cosc435/slides/module07-capstone.html#the-teaser-revisited",
+    "href": "cosc435/slides/module07-capstone.html#the-teaser-revisited",
     "title": "Module 7: Applications & Capstone",
-    "section": "The Day-1 Teaser, Revisited",
-    "text": "The Day-1 Teaser, Revisited\n\nEvery song is described by 64 numbers. A user is also described by 64 numbers. We measure how well a song matches a user by multiplying those 64 pairs of numbers together and adding them up. We need to find the 10 best matches for 1,000 users, from a library of 100,000 songs, in under a second.\n\nYou now know everything you need to do this.\n\n~2 min. Pause here. This slide should feel different today than it did on the first day. Students heard this in week 1 and could not have written a single line of GPU code. Now they can implement it in its entirety."
+    "section": "The Teaser, Revisited",
+    "text": "The Teaser, Revisited\nRemember Module 0?\n\nEvery song is described by 64 numbers. A user is also described by 64 numbers. A song matches a user well when multiplying those 64 pairs together and adding them up gives a big number. Find the 10 best matches for each of 1,000 users, from 100,000 songs, fast.\n\n\nYou now know everything you need to do this.\n\n~2 min. Pause here. On the first day students couldn’t write a line of GPU code; now they can implement this in its entirety."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#what-you-are-building",
     "href": "cosc435/slides/module07-capstone.html#what-you-are-building",
     "title": "Module 7: Applications & Capstone",
     "section": "What You Are Building",
-    "text": "What You Are Building\nA k-nearest-neighbor recommendation engine: - Database: 100,000 items (songs, movies, products), each a 64-dimensional embedding - Query: 1,000 users, each a 64-dimensional embedding - Task: for each user, find their top-K most similar items - Metric: cosine similarity — but since every vector is pre-normalized (length 1), cosine similarity reduces to a plain dot product, no separate distance formula needed\n\n~2 min. This is the one conceptual thing to land before the math slide: “cosine similarity” sounds like it needs a scary formula, but with pre-normalized vectors it’s just a dot product — the setup cell handles normalization, students never derive it themselves."
+    "text": "What You Are Building\nA k-nearest-neighbor recommendation engine:\n\nDatabase: 100,000 items (songs, movies, products), each a 64-number embedding\nQueries: 1,000 users, each also 64 numbers\nTask: for each user, find the top-K most similar items (K = 10)\nMetric: cosine similarity. Every vector is pre-normalized (length 1), so cosine similarity is just the dot product\n\n\n~2 min. The one conceptual thing to land: “cosine similarity” sounds like it needs a scary formula, but with unit vectors it’s a dot product. The setup cell normalizes; students never derive it."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#the-mathematics-the-friendly-version",
     "href": "cosc435/slides/module07-capstone.html#the-mathematics-the-friendly-version",
     "title": "Module 7: Applications & Capstone",
     "section": "The Mathematics (The Friendly Version)",
-    "text": "The Mathematics (The Friendly Version)\nPre-normalized vectors: each ||v||₂ = 1.0\n\\[\\text{similarity}(u, v) = u \\cdot v = \\sum_{k=0}^{63} u_k \\cdot v_k\\]\nAll 1,000 × 100,000 similarities at once:\nsim = Q_mat @ D_mat.T    # shape (1000, 100_000)\nTop-K per user:\ntop_k = cp.argpartition(-sim, K, axis=1)[:, :K]\n\nThe entire mathematical core of the capstone is these two lines — the capstone’s actual difficulty is building and optimizing the GPU kernel that computes the first line efficiently, and understanding every design decision along the way, not the math itself\n\n\n~2 min. Reassurance slide: if a team is intimidated by “cosine similarity” and “k-nearest-neighbor,” this is the moment to show them it’s two lines of code they already know how to write."
+    "text": "The Mathematics (The Friendly Version)\nEvery vector has length 1, so:\n\\[\\text{similarity}(u, v) = u \\cdot v = \\sum_{k=0}^{63} u_k \\, v_k\\]\n\nAll 1,000 × 100,000 similarities at once:\nsim = Q_mat @ D_mat.T     # shape (1000, 100_000)\n\n\nTop-K per user:\ntop_k = cp.argpartition(-sim, K, axis=1)[:, :K]    # shape (1000, K)\n\n\nThe whole math is these two lines. The capstone’s real work is a fast GPU kernel for the first one, and understanding every design decision along the way.\n\n~2 min. Reassurance slide. Negating sim turns “K largest” into “K smallest”, which is what argpartition finds. The K indices come back in no particular order — the correctness checks compare sets."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#the-capstone-pipeline-end-to-end",
-    "href": "cosc435/slides/module07-capstone.html#the-capstone-pipeline-end-to-end",
+    "objectID": "cosc435/slides/module07-capstone.html#the-capstone-pipeline",
+    "href": "cosc435/slides/module07-capstone.html#the-capstone-pipeline",
     "title": "Module 7: Applications & Capstone",
-    "section": "The Capstone Pipeline, End to End",
-    "text": "The Capstone Pipeline, End to End\n[DIAGRAM] — A flowchart mirroring Nov 30’s image-processing pipeline shape. Top box: “Q_mat (1000×64) and D_mat (100,000×64) — host NumPy arrays.” Arrow down, labeled “cuda.to_device() (CK-13) or cp.asarray() (CK-14) — Module 2 / Module 6,” into a box labeled “[GPU] sim = Q @ D.T — shape (1000, 100,000)” with a sub-label “CK-13: naive Numba kernel · CK-14: tiled Numba kernel.” Arrow down into a second GPU-side box labeled “[GPU] top_k = cp.argpartition(-sim, K, axis=1)[:, :K] — CuPy.” Arrow down, labeled “cp.asnumpy() / copy_to_host(),” into a final box labeled “Top-K recommendations per query — back on the host.”\n\nEvery box and arrow in this diagram is something you can already label from this semester — this is Nov 30’s “load → transfer → process → transfer → save” pipeline shape, with the capstone’s specific operations dropped in\nCK-13 does the middle box with a hand-written naive kernel; CK-14 replaces it with the tiled kernel from Module 4, and both use CuPy for the top-K step (Module 6)\n\n\n~2 min. Have a team try to label this diagram from memory before revealing the code labels — if they can, they understand the pipeline structure, which is most of what CK-13 Part A/Part C actually test."
+    "section": "The Capstone Pipeline",
+    "text": "The Capstone Pipeline\n\n\n~2 min. Have a team try to label this from memory before you show it: it’s Part 1’s pipeline with the capstone’s operations dropped in. 100,000 × 64 × 4 B ≈ 25.6 MB in; 1000 × 10 × 8 B (int64 indices) = 80 KB out."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#ck-13-milestone-1-due-dec-1-25-pts",
-    "href": "cosc435/slides/module07-capstone.html#ck-13-milestone-1-due-dec-1-25-pts",
+    "objectID": "cosc435/slides/module07-capstone.html#ck-13-milestone-1-25-pts",
+    "href": "cosc435/slides/module07-capstone.html#ck-13-milestone-1-25-pts",
     "title": "Module 7: Applications & Capstone",
-    "section": "CK-13: Milestone 1 (Due Dec 1, 25 pts)",
-    "text": "CK-13: Milestone 1 (Due Dec 1, 25 pts)\nGoal: a working, correct GPU k-NN pipeline\n\nPart A (7 pts): Conceptual questions — what do dot products measure? Why is this a GPU problem?\nPart B (9 pts): Baseline NumPy implementation (@, np.argsort)\nPart C (9 pts): Naive 2D CUDA kernel with 3 fill-in-the-blank gaps\n\nDeliverable: correct top-K results vs. NumPy baseline\n\n~2 min. CK-13 is the “it works” milestone — correctness is the bar, not speed. Students who finish CK-13 have a functioning GPU recommendation engine, even if it’s slow. CK-14 is entirely about making it fast and understanding why."
+    "section": "CK-13: Milestone 1 (25 pts)",
+    "text": "CK-13: Milestone 1 (25 pts)\nGoal: a working, correct GPU k-NN pipeline. Correctness is the bar, not speed.\n\nPart A (7 pts): explain in your own words: what does a dot product measure? Why is this a GPU problem?\nPart B (9 pts): NumPy baseline: @ for the similarities, np.argsort for the top-K\nPart C (9 pts): naive 2D kernel, one thread per (query, item) pair, 3 gaps; then a correctness check against Part B\n\n\nThe naive kernel is often slower than NumPy. That’s expected, and it’s what CK-14 fixes.\n\n~2 min. Graders are told not to penalize a slow naive kernel. Students who finish CK-13 have a functioning GPU recommendation engine, even if it’s slow."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#ck-13-part-c-the-kernel",
     "href": "cosc435/slides/module07-capstone.html#ck-13-part-c-the-kernel",
     "title": "Module 7: Applications & Capstone",
     "section": "CK-13 Part C: The Kernel",
-    "text": "CK-13 Part C: The Kernel\n@cuda.jit\ndef sim_naive(Q, D, sim):\n    row, col = cuda.grid(2)\n    if ___GAP_1___:                      # bounds guard\n        acc = numba.float32(0.0)\n        for k in range(___GAP_2___):     # inner loop over D\n            acc += Q[row, k] * D[col, k]\n        sim[___GAP_3___] = acc           # write result\n\nThis is a direct application of Module 2’s 2D-kernel pattern — cuda.grid(2), a bounds guard, an inner accumulation loop — with the specific similarity computation from the slide above filled in\n\n\n~2 min. Gap 1: row &lt; Q.shape[0] and col &lt; D.shape[0]. Gap 2: Q.shape[1] (the embedding dimension, 64). Gap 3: row, col. Students fill these in, launch the kernel, and verify against their own NumPy baseline from Part B — the same self-verification habit from every checkpoint this semester."
+    "text": "CK-13 Part C: The Kernel\n@cuda.jit\ndef naive_similarity(Q, D, sim, n_q, n_db, d):\n    row, col = cuda.grid(2)   # row = query index, col = db index\n\n    # Gap 1 — bounds guard: only proceed if row &lt; n_q AND col &lt; n_db\n\n        acc = numba.float32(0.0)\n        # Gap 2 — loop over the d embedding dimensions,\n        #         accumulating Q[row, k] * D[col, k] into acc\n\n        # Gap 3 — write the result to sim[row, col]\n\nModule 2’s 2D-kernel pattern: cuda.grid(2), a bounds guard, an accumulation loop\nWatch the names: d is the embedding size (64); n_db is the database size (100,000)\nAccumulate in a local acc; don’t read sim inside the loop\n\n\n~2 min. Answers (instructor only): Gap 1 if row &lt; n_q and col &lt; n_db:; Gap 2 for k in range(d): acc += Q[row, k] * D[col, k]; Gap 3 sim[row, col] = acc. The most common mistakes from the checkpoint’s own notes: forgetting the guard, confusing d with n_db, and swapping row/col (row = query, col = database item)."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#ck-14-milestone-2-due-finals-week-50-pts",
-    "href": "cosc435/slides/module07-capstone.html#ck-14-milestone-2-due-finals-week-50-pts",
+    "objectID": "cosc435/slides/module07-capstone.html#ck-14-milestone-2-50-pts",
+    "href": "cosc435/slides/module07-capstone.html#ck-14-milestone-2-50-pts",
     "title": "Module 7: Applications & Capstone",
-    "section": "CK-14: Milestone 2 (Due Finals Week, 50 pts)",
-    "text": "CK-14: Milestone 2 (Due Finals Week, 50 pts)\nGoal: an optimized, characterized, and reflected-upon pipeline\n\nPart A (14 pts): Tiled similarity kernel (3 gaps: shared arrays, two syncs)\nPart B (6 pts): CuPy argpartition top-K\nPart C (8 pts): Correctness verification\nPart D (8 pts): Speedup table across query counts\nPart E (6 pts): TILE sweep {8, 16, 32} + written analysis\nPart F (6 pts): One additional optimization (negative result + explanation = full credit)\nPart G (6 pts): Individual written reflection per team member\n\n\n~2 min. CK-14 is where students move from “it works” to “I understand why it works and what its limits are.” Part G ensures both partners engage individually even on a joint submission — more on this on the Team Structure slide."
+    "section": "CK-14: Milestone 2 (50 pts)",
+    "text": "CK-14: Milestone 2 (50 pts)\nGoal: an optimized, measured, and reflected-upon pipeline\n\nPart A (14 pts): tiled similarity kernel (4 gaps: two shared arrays, two syncthreads())\nPart B (6 pts): CuPy argpartition top-K (1 gap)\nPart C (8 pts): correctness check against NumPy\nPart D (8 pts): speedup table across four query counts\nPart E (6 pts): TILE sweep {8, 16, 32} + written analysis\nPart F (6 pts): one more optimization, measured and explained\nPart G (6 pts): individual written reflection, per team member\n\n\n~2 min. CK-14 is where students move from “it works” to “I understand why it works and what its limits are.” Part G is individual even on a joint submission (Team Structure slide)."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#ck-14-part-a-the-tiled-kernel",
-    "href": "cosc435/slides/module07-capstone.html#ck-14-part-a-the-tiled-kernel",
+    "objectID": "cosc435/slides/module07-capstone.html#ck-14-part-a-the-tiled-kernel-setup",
+    "href": "cosc435/slides/module07-capstone.html#ck-14-part-a-the-tiled-kernel-setup",
     "title": "Module 7: Applications & Capstone",
-    "section": "CK-14 Part A: The Tiled Kernel",
-    "text": "CK-14 Part A: The Tiled Kernel\nTILE = 16\n\n@cuda.jit\ndef sim_tiled(Q, D, sim):\n    tile_Q = ___GAP_1a___    # shared array (TILE, TILE), float32\n    tile_D = ___GAP_1b___    # shared array (TILE, TILE), float32\n\n    row = cuda.blockIdx.x * TILE + cuda.threadIdx.x\n    col = cuda.blockIdx.y * TILE + cuda.threadIdx.y\n    tx, ty = cuda.threadIdx.x, cuda.threadIdx.y\n    acc = numba.float32(0.0)\n\n    for t in range((Q.shape[1] + TILE - 1) // TILE):\n        # Load tiles ...\n        ___GAP_2___      # syncthreads after loading\n        # Compute partial dot product ...\n        ___GAP_3___      # syncthreads before next tile\n\n    if row &lt; sim.shape[0] and col &lt; sim.shape[1]:\n        sim[row, col] = acc\n\nThis is Module 4’s tiled-matmul kernel (Oct 28), with the accumulation swapped from a full matrix multiply to the similarity computation above — same shared-memory declarations, same two-syncthreads() structure\n\n\n~2 min. Gap 1a/1b: cuda.shared.array((TILE, TILE), numba.float32). Gap 2: cuda.syncthreads(). Gap 3: cuda.syncthreads(). Students who worked through Module 4 thoroughly will recognize this immediately — if a team is stuck here, point them back to Module 4’s “Why Two syncthreads()?” slide before re-explaining from scratch."
+    "section": "CK-14 Part A: The Tiled Kernel (Setup)",
+    "text": "CK-14 Part A: The Tiled Kernel (Setup)\n@cuda.jit\ndef tiled_similarity(Q, D, sim, n_q, n_db, d):\n    row = cuda.blockIdx.x * cuda.blockDim.x + cuda.threadIdx.x   # query\n    col = cuda.blockIdx.y * cuda.blockDim.y + cuda.threadIdx.y   # db item\n    tx  = cuda.threadIdx.x\n    ty  = cuda.threadIdx.y\n\n    tile_Q = # Gap 1a — a (TILE, TILE) float32 shared array\n    tile_D = # Gap 1b — a (TILE, TILE) float32 shared array\n\n    acc = numba.float32(0.0)\n    ...\n\nSame shared-memory declarations as Module 4’s tiled matmul (CK-09)\nTILE × TILE threads per block; each thread still owns one sim[row, col]\n\n\n~1 min. Gap 1a/1b: cuda.shared.array((TILE, TILE), numba.float32). If a team is stuck, point them to Module 4’s “Tiled Kernel: Setup” slide before re-explaining."
+  },
+  {
+    "objectID": "cosc435/slides/module07-capstone.html#ck-14-part-a-the-tile-loop",
+    "href": "cosc435/slides/module07-capstone.html#ck-14-part-a-the-tile-loop",
+    "title": "Module 7: Applications & Capstone",
+    "section": "CK-14 Part A: The Tile Loop",
+    "text": "CK-14 Part A: The Tile Loop\n    n_tiles = (d + TILE - 1) // TILE\n    for t in range(n_tiles):\n        q_col = t * TILE + ty\n        d_col = t * TILE + tx\n        tile_Q[tx, ty] = Q[row, q_col] if (row &lt; n_q  and q_col &lt; d) else numba.float32(0.0)\n        tile_D[ty, tx] = D[col, d_col] if (col &lt; n_db and d_col &lt; d) else numba.float32(0.0)\n\n        # Gap 2 — barrier: everyone finishes loading before anyone reads\n\n        for k_ in range(TILE):\n            acc += tile_Q[tx, k_] * tile_D[ty, k_]\n\n        # Gap 3 — barrier: everyone finishes reading before the next load\n\n    if row &lt; n_q and col &lt; n_db:\n        sim[row, col] = acc\n\nThe two-barrier structure from Module 4: load → sync → compute → sync\nOut-of-range loads write 0.0, so they add nothing to the dot product\n\n\n~2 min. Gap 2 and Gap 3 are both cuda.syncthreads(). The classic bug is omitting Gap 3: a fast thread starts loading the next tile while a slow one is still reading this one. Point stuck teams at Module 4’s “Why Two syncthreads()?” slide."
+  },
+  {
+    "objectID": "cosc435/slides/module07-capstone.html#ck-14-part-b-top-k-and-a-hidden-round-trip",
+    "href": "cosc435/slides/module07-capstone.html#ck-14-part-b-top-k-and-a-hidden-round-trip",
+    "title": "Module 7: Applications & Capstone",
+    "section": "CK-14 Part B: Top-K, and a Hidden Round Trip",
+    "text": "CK-14 Part B: Top-K, and a Hidden Round Trip\nsim_cp    = cp.asarray(sim_tiled)    # starter code: sim_tiled is the HOST copy\ntop_k_gpu = # Gap 4 — cp.argpartition on -sim_cp, first K columns\ntop_k_host = cp.asnumpy(top_k_gpu)\n\n\nsim_tiled came from d_sim.copy_to_host() in Part A, so the starter sends the 400 MB matrix to the host and back: Part 1’s anti-pattern\ncp.asarray(d_sim) wraps the GPU array directly, with no copy (Module 6’s zero-copy interop)\nMaking that change and timing both versions is a perfectly good Part F optimization\n\n\n~2 min. Gap 4: cp.argpartition(-sim_cp, K, axis=1)[:, :K]. The starter routes through the host so Part C can compare sim_tiled to NumPy; fixing it for the pipeline still makes a clean, measurable Part F story (800 MB over PCIe at ~16 GB/s ≈ 50 ms)."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#team-structure",
     "href": "cosc435/slides/module07-capstone.html#team-structure",
     "title": "Module 7: Applications & Capstone",
     "section": "Team Structure",
-    "text": "Team Structure\n\nTeams of 2 (one trio if enrollment is odd — see the Trio Variant below)\nBoth partners submit the same notebook, with both names in the header cell\nPart G is graded individually within the joint submission — each partner writes their own labeled reflection cell\nOne partner writing both reflections and swapping names is an academic integrity violation, not a shortcut — graders read for voice and content differences between the two reflections specifically\n\n\n~2 min. Say the academic-integrity point plainly and once, not as a threat — most violations of this kind come from teams not realizing it’s individually graded at all, not from bad intent. Stating it clearly here prevents that."
+    "text": "Team Structure\n\nTeams of 2, self-selected (one trio if enrollment is odd: next slide)\nOne notebook per team, with every name in the header cell\nPart G is graded individually: each partner writes their own labeled reflection cell (3 pts each)\n\n\nOne partner writing both reflections is an academic integrity violation, not a shortcut. Graders read the reflections for differences in voice and content.\n\n~2 min. Say the integrity point plainly and once, not as a threat: most violations of this kind come from teams not realizing the reflection is individually graded at all."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#the-trio-variant",
     "href": "cosc435/slides/module07-capstone.html#the-trio-variant",
     "title": "Module 7: Applications & Capstone",
     "section": "The Trio Variant",
-    "text": "The Trio Variant\nIf your team has three members: - Database size: 250,000 items (vs. 100,000 for pairs) - K: 20 nearest neighbors (vs. 10 for pairs) - Otherwise: identical structure and point values\n\nThe larger problem is a genuine (if slight) advantage, not a penalty: more data means the GPU’s fixed launch overhead is amortized over more useful work, so speedups tend to be more dramatic and easier to characterize in Part D and E\n\n\n~1 min. Worth saying explicitly for any trio team that might otherwise feel like they drew the short straw — the scaling actually works in their favor for the speedup-measurement parts of CK-14."
+    "text": "The Trio Variant\nIf your team has three members:\n\nDatabase: 250,000 items (vs. 100,000)\nK: 20 nearest neighbors (vs. 10)\nPart G: three individual reflection cells\nOtherwise identical structure and point values\n\n\nThe larger problem is an advantage, not a penalty: more work amortizes the GPU’s fixed overhead, so speedups are bigger and easier to measure in Parts D and E.\n\n~1 min. Say this explicitly for any trio that thinks it drew the short straw."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#grading-philosophy",
     "href": "cosc435/slides/module07-capstone.html#grading-philosophy",
     "title": "Module 7: Applications & Capstone",
     "section": "Grading Philosophy",
-    "text": "Grading Philosophy\n\n\n\n\n\n\n\n\n\nCK-13\nCK-14\n\n\n\n\nPoints\n25\n50\n\n\nKey bar\nCorrectness\nCorrectness + characterization\n\n\nPartial credit\nYes, per part\nYes, per part\n\n\nNegative results\nNot applicable\nFull credit in Part F, with good explanation\n\n\n\n\n~1 min. Point at the last row specifically before moving to the next slide — it’s the one line in this table students tend to disbelieve until they see the worked example."
+    "text": "Grading Philosophy\n\n\n\n\n\n\n\n\n\nCK-13\nCK-14\n\n\n\n\nPoints\n25\n50\n\n\nKey bar\nCorrectness\nCorrectness + measurement + explanation\n\n\nGraded by\nRubric, per part\nRubric, per part\n\n\nNegative results\n—\nFull credit in Part F, with a good explanation\n\n\n\nLate submissions lose 5 pts per day; extensions need prior approval.\n\n~1 min. Point at the last row before moving on: students tend to disbelieve it until they see the next slide."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#part-f-the-optimization-challenge",
     "href": "cosc435/slides/module07-capstone.html#part-f-the-optimization-challenge",
     "title": "Module 7: Applications & Capstone",
     "section": "Part F: The Optimization Challenge",
-    "text": "Part F: The Optimization Challenge\nYou must try one optimization beyond the tiled kernel:\n\nLoop unrolling\nVectorized loads\nDouble buffering\nChanging TILE size (if not already covered in Part E)\nSomething from the literature\n\nA negative result with good analysis earns full credit. For example: “I tried unrolling the inner loop and it was 3% slower because the compiler already applies this optimization automatically” — with timing evidence — is full credit. “I tried it and it didn’t work” with no data is not.\n\n~3 min. The point of Part F is not to find a magic speedup — it’s demonstrating that you understand why an optimization does or doesn’t help. A student who tries something and explains the result thoughtfully has learned more than one who stumbles onto a 10% gain with no understanding of why. Say this explicitly; it’s the single most reassuring thing you can tell an anxious team here."
+    "text": "Part F: The Optimization Challenge\nTry one concrete change beyond the tiled kernel, and measure it. Options from the notebook:\n\nUse the best TILE from Part E, and explain why it wins\nOverlap the CuPy top-K step with CPU work using CUDA streams\nUnroll the inner accumulation loop by hand\nSkip the host round trip: cp.asarray(d_sim) instead of the host copy\nOr propose your own\n\n\nA negative result with good analysis earns full credit. “I unrolled the inner loop and it was 3% slower; here are the timings, and here’s why I think the compiler was already doing it” is full credit. “I tried it and it didn’t work”, with no data, is not.\n\n~3 min. The point of Part F is showing you understand why an optimization does or doesn’t help. Say this explicitly; it’s the most reassuring thing you can tell an anxious team. A bare “I changed TILE” with no explanation is the most common weak Part F."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#the-bigger-picture",
     "href": "cosc435/slides/module07-capstone.html#the-bigger-picture",
     "title": "Module 7: Applications & Capstone",
     "section": "The Bigger Picture",
-    "text": "The Bigger Picture\nThe capstone is a simplified version of: - Spotify’s audio embedding search - Netflix’s collaborative filtering inference - Amazon’s “customers who bought” engine - Any vector database retrieval system\nThe gap between your 100K-item capstone and a billion-item production system is: - Approximate nearest neighbor algorithms (FAISS, ScaNN) instead of exact search - Distributed GPU clusters instead of one GPU - Model freshness and serving infrastructure - Not a different algorithm — the dot-product-and-top-K core is identical\n\n~2 min. EL-04 (already completed, due Nov 1) covered this gap via the Spotify and Netflix readings — this slide is the payoff of that reading, made concrete now that students have implemented the algorithm themselves."
+    "text": "The Bigger Picture\nThe capstone is a simplified version of:\n\nSpotify’s audio-embedding search\nNetflix’s recommendation inference\nAmazon’s “customers who bought this” engine\nEvery vector database retrieval system"
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#energy-and-ethics-el-05-already-assigned",
-    "href": "cosc435/slides/module07-capstone.html#energy-and-ethics-el-05-already-assigned",
+    "objectID": "cosc435/slides/module07-capstone.html#energy-and-ethics-el-05",
+    "href": "cosc435/slides/module07-capstone.html#energy-and-ethics-el-05",
     "title": "Module 7: Applications & Capstone",
-    "section": "Energy and Ethics (EL-05, Already Assigned)",
-    "text": "Energy and Ethics (EL-05, Already Assigned)\nRecall EL-05 (due Nov 22 — before this module even started):\n\nStrubell et al. (2019): training one large NLP model ≈ CO₂ of five trans-American flights\nA recent news article on AI data-center energy demand\nPrompt 3 asked: would you take a job at a company running a recommendation engine at a scale that consumes as much electricity as a small town?\n\nSpeed and scale are not ethically neutral. By the time you submit CK-14, this framing should be in the back of your mind — the ethical dimension is not separate from the technical work, it’s the same work seen from a different angle.\n\n~2 min. EL-05 was deliberately assigned early (Nov 22) rather than clustered near CK-14’s finals-week deadline, specifically so this framing has time to sit with students throughout the whole build, not just as a last-minute add-on."
+    "section": "Energy and Ethics (EL-05)",
+    "text": "Energy and Ethics (EL-05)\nEL-05 asked you to read:\n\nStrubell et al. (2019): training one large NLP model, including its architecture search, emitted about as much CO₂ as five cars over their whole lifetimes, fuel included\nA recent news article on AI data-center energy demand\nAnd it asked: would you take a job at a company whose recommendation engine uses as much electricity as a small town?\n\n\nSpeed and scale are not ethically neutral. Keep this in mind while you build CK-14: the ethical side isn’t separate from the technical work. It’s the same work, seen from a different angle.\n\n~2 min. The paper’s headline number (~626,000 lbs CO₂ for a Transformer trained with neural architecture search) is compared to ~126,000 lbs for an average car’s lifetime. EL-05’s own prompt text says “five trans-American flights”, which is not the paper’s comparison; correct it if a student quotes it."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#key-dates",
-    "href": "cosc435/slides/module07-capstone.html#key-dates",
+    "objectID": "cosc435/slides/module07-capstone.html#milestones-at-a-glance",
+    "href": "cosc435/slides/module07-capstone.html#milestones-at-a-glance",
     "title": "Module 7: Applications & Capstone",
-    "section": "Key Dates",
-    "text": "Key Dates\n\n\n\nDate\nEvent\n\n\n\n\nEL-04 (Nov 1)\nRecommendation-at-scale reading — already due\n\n\nEL-05 (Nov 22)\nEnergy and ethics reading — already due\n\n\nNov 23\nCapstone spec distributed; teams declared\n\n\nDec 1\nCK-13 due — Milestone 1: working pipeline\n\n\nDec 4 (today)\nCapstone Lab 1 — in-class work session\n\n\nDec 11\nCapstone Lab 2 — in-class demo day\n\n\nFinals week\nCK-14 due — Milestone 2: optimized pipeline\n\n\n\n\n~1 min. Fill in the exact finals-week date from the registrar calendar once available. The ~3-week gap between CK-13 (Dec 1) and CK-14 (finals week) is intentional — enough time to make meaningful optimizations with a working pipeline already in hand. Dec 4 and Dec 11 are in-class work/demo days connected to the milestones, not the deadlines themselves (see schedule.md’s own note on this)."
+    "section": "Milestones at a Glance",
+    "text": "Milestones at a Glance\n\n\n\n\n\n\n\n\nMilestone\nWhat “done” means\nPoints\n\n\n\n\nCK-13\nNumPy baseline + naive GPU kernel, correct\n25\n\n\nCK-14\nTiled kernel + CuPy top-K, measured, optimized, reflected on\n50\n\n\nCapstone total\n\n75\n\n\n\nDeadlines are on Blackboard.\n\n~1 min. Point students to Blackboard for the current deadlines rather than quoting dates in class."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#what-to-do-right-now",
     "href": "cosc435/slides/module07-capstone.html#what-to-do-right-now",
     "title": "Module 7: Applications & Capstone",
     "section": "What to Do Right Now",
-    "text": "What to Do Right Now\n\nIf you don’t already have a team, form one before you leave today\nMake sure your Colab GPU runtime is working — teams lose real time to Colab access issues every semester; resolve this now, not at 11pm the night before something is due\nRun the CK-13 setup cell: does D_mat have shape (100_000, 64)?\nStart Part A’s conceptual questions together, out loud, before splitting up the coding work\n\n\n~2 min. This is the actionable close of the spec walkthrough — leave real class time after this slide for teams to actually do these four things, not just hear about them."
+    "text": "What to Do Right Now\n\nNo team yet? Form one before you leave\nGet your Colab GPU runtime working. Teams lose real time to Colab access problems every semester; fix it now, not at 11 pm before a deadline\nRun the CK-13 setup cell: does D_mat have shape (100000, 64)?\nDo Part A’s questions together, out loud, before splitting up the coding\n\n\n~2 min. The actionable close of the walkthrough: leave real class time after this slide for teams to actually do these four things."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#todays-plan-3",
-    "href": "cosc435/slides/module07-capstone.html#todays-plan-3",
+    "objectID": "cosc435/slides/module07-capstone.html#plan-3",
+    "href": "cosc435/slides/module07-capstone.html#plan-3",
     "title": "Module 7: Applications & Capstone",
-    "section": "Today’s Plan",
-    "text": "Today’s Plan\n\nFour brief case studies: how GPU computing shows up in ML training, rendering, genomics, and finance\nWhat each one has in common with something you’ve already built this semester\n\n\n~1 min. Full 50-min session, no quiz. Keep each case study brisk (roughly 8-10 min) — the goal is breadth and recognition, not depth in any one field."
+    "section": "Plan",
+    "text": "Plan\n\nFour short case studies: ML training, rendering, genomics, finance\nFor each: what it has in common with something you’ve already built\n\n\n~1 min. Keep each case study brisk (8–10 min): the goal is breadth and recognition, not depth in any one field."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#case-study-ml-training",
     "href": "cosc435/slides/module07-capstone.html#case-study-ml-training",
     "title": "Module 7: Applications & Capstone",
     "section": "Case Study: ML Training",
-    "text": "Case Study: ML Training\n\nTraining a large model means repeatedly running the forward pass (Dec 2’s territory) and computing gradients (autograd, briefly introduced Module 6) across enormous datasets, for many GPUs, for days or weeks\nThe core operation, repeated billions of times, is still the matrix multiply — Module 6’s @/cuBLAS, at a scale where even small per-operation inefficiencies compound into real time and cost\nMulti-GPU training adds a new problem this course hasn’t covered: GPUs must periodically synchronize their results with each other over a network — a much slower and more complex version of Module 2’s host↔︎device transfer, now between multiple devices instead of one\n\n\n~2 min. This connects directly to Module 1’s “a single training run can use thousands of GPUs for weeks” slide and Dec 2’s LLM content — training is the other half of that picture, generation (inference) being the half already covered."
+    "text": "Case Study: ML Training\n\nTraining repeats the forward pass (Part 2), plus the backward pass that computes gradients (Module 6’s autograd and backprop), over huge datasets, for days or weeks\nThe core operation is still the matrix multiply: at this scale, small per-operation inefficiencies become real time and money\n\n\n\nWith many GPUs, each one trains on different data, then they combine their gradients every step\nThat combine is an all-reduce: Module 5’s reduction, but across GPUs over a network link, which is far slower than on-chip memory (Module 2’s PCIe problem, multiplied)\n\n\n~2 min. Connects to Module 1’s “a single training run can use thousands of GPUs for weeks” slide, and to Part 2: inference was one half of the picture, training is the other."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#case-study-rendering",
     "href": "cosc435/slides/module07-capstone.html#case-study-rendering",
     "title": "Module 7: Applications & Capstone",
     "section": "Case Study: Rendering",
-    "text": "Case Study: Rendering\n\nReal-time ray tracing and path tracing (how modern game and film rendering works) is fundamentally a massively parallel, per-pixel or per-ray computation — the same “one thread, one independent unit of work” shape from Module 2, applied to light rays instead of array elements\nRendering workloads are often extremely divergent (Module 2’s Sep 30 content): different rays can bounce very different numbers of times before terminating, meaning different threads in the same warp frequently disagree on how much work remains\nThis is precisely why divergence-handling (predication, the cost of mismatched branches) matters so much in graphics-focused GPU work — it’s not just an exam topic, it’s the daily reality of writing a renderer\n\n\n~2 min. Good moment to note that this course’s CUDA-focused, compute-only framing deliberately skipped graphics-specific GPU features (rasterization, texture units) — rendering workloads use the same underlying hardware and many of the same programming concepts, just with a different problem shape and additional graphics-specific hardware in play."
+    "text": "Case Study: Rendering\n\nRay tracing (modern film and game rendering) is one thread per pixel or per ray: Module 2’s “one thread, one independent unit of work”, applied to light\nRendering is highly divergent (Module 2): rays bounce different numbers of times, so threads in one warp constantly disagree about how much work is left\n\n\n\nThat’s why divergence matters so much in graphics work: it’s the daily reality of writing a renderer, not just an exam topic\nModern GPUs even add dedicated ray-tracing hardware alongside the cores you programmed this semester\n\n\n~2 min. This course’s compute-only framing deliberately skipped graphics features (rasterization, texture units). Rendering uses the same underlying hardware and many of the same ideas, plus graphics-specific hardware."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#case-study-genomics",
     "href": "cosc435/slides/module07-capstone.html#case-study-genomics",
     "title": "Module 7: Applications & Capstone",
     "section": "Case Study: Genomics",
-    "text": "Case Study: Genomics\n\nDNA/protein sequence alignment — finding where a short sequence matches within a much longer reference — has the same shape as Module 5’s parallel patterns: many independent comparisons that can run simultaneously, sometimes combined via a reduction to find the best-scoring match\nProtein structure prediction (the class of problem AlphaFold addresses) relies heavily on large matrix operations and neural-network inference — Module 6’s @ and PyTorch content, at a much larger and more specialized scale\nGenomics datasets are enormous (a single human genome is billions of base pairs) — exactly the kind of scale where Module 1’s “GPU wins when there’s enough work to amortize overhead” reasoning applies cleanly\n\n\n~2 min. If time allows, ask whether anyone has used or heard of AlphaFold — it’s a widely-known example that makes “neural network inference, GPU-accelerated, at genomics scale” concrete rather than abstract."
+    "text": "Case Study: Genomics\n\nRead alignment: a sequencer produces millions of short DNA fragments, and each must be matched against a 3-billion-letter reference genome\nEach fragment is aligned independently: embarrassingly parallel (Module 1), and big enough to amortize the overhead\n\n\n\nProtein structure prediction (AlphaFold) is neural-network inference: Module 6’s matmuls and Part 2’s ideas at a specialized scale\nTools like NVIDIA’s Parabricks run whole genome-analysis pipelines on GPUs, cutting hours to minutes\n\n\n~2 min. Ask whether anyone has heard of AlphaFold — it makes “GPU-accelerated inference at genomics scale” concrete."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#case-study-finance",
     "href": "cosc435/slides/module07-capstone.html#case-study-finance",
     "title": "Module 7: Applications & Capstone",
     "section": "Case Study: Finance",
-    "text": "Case Study: Finance\n\nMonte Carlo simulation (running a random model millions of times to estimate a risk or a price) is embarrassingly parallel in the exact sense Module 1 defined it — each simulated trial is fully independent of every other one\nModule 5’s random-number generation and reduction patterns (CuPy’s GPU-side RNG, tree reduction to aggregate results) map directly onto this: generate millions of random scenarios on the GPU, then reduce them down to a summary statistic (an average price, a risk estimate)\nHigh-frequency trading systems care intensely about latency, not just throughput — a reminder that Module 1’s latency-vs-throughput framing isn’t just “GPU vs. CPU,” it’s a real design axis within GPU-accelerated systems too, echoing Dec 2’s batching-strategy discussion\n\n\n~2 min. Nice closing case study for the module — it reuses nearly every major concept from the semester (embarrassingly parallel, RNG, reduction, latency-vs-throughput) in one recognizable real-world context."
+    "text": "Case Study: Finance\n\nMonte Carlo simulation: run a random model millions of times to estimate a price or a risk. Each trial is fully independent: embarrassingly parallel\nThe GPU recipe: generate random numbers on the GPU (Module 6’s cp.random), simulate, then reduce to one number, an average or a percentile (Module 5)\n\n\n\nHigh-frequency trading cares about latency, not just throughput\nModule 1’s latency-vs-throughput tradeoff is a design axis inside GPU systems, just like batch size in Part 2\n\n\n~2 min. A good closing case study: it reuses nearly every major idea from the semester (embarrassingly parallel, RNG, reduction, latency vs. throughput) in one recognizable context."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#this-week-2",
-    "href": "cosc435/slides/module07-capstone.html#this-week-2",
+    "objectID": "cosc435/slides/module07-capstone.html#key-takeaways-industry",
+    "href": "cosc435/slides/module07-capstone.html#key-takeaways-industry",
     "title": "Module 7: Applications & Capstone",
-    "section": "This Week",
-    "text": "This Week\n\nDec 9 (next lecture): Capstone work session — no new lecture content, bring your questions\nDec 11: Capstone Lab 2 — in-class demo day\nFinals week: CK-14 due, and the Final Exam (comprehensive, all modules)\n\n\n~1 min. Closing pointer slide."
+    "section": "Key Takeaways: Industry",
+    "text": "Key Takeaways: Industry\n\n\n\n\n\n\n\n\nField\nWorkload\nCourse idea\n\n\n\n\nML training\nMatmuls + gradient all-reduce\n@ (Module 6), reduction (Module 5)\n\n\nRendering\nOne thread per ray\nDivergence, warps (Module 2)\n\n\nGenomics\nMillions of independent alignments\nEmbarrassingly parallel (Module 1)\n\n\nFinance\nMonte Carlo\nGPU RNG (Module 6) + reduction (Module 5)\n\n\n\n\nDifferent fields, the same handful of patterns: the ones you’ve spent the semester writing.\n\n~1 min."
   },
   {
-    "objectID": "cosc435/slides/module07-capstone.html#no-new-content-today",
-    "href": "cosc435/slides/module07-capstone.html#no-new-content-today",
+    "objectID": "cosc435/slides/module07-capstone.html#how-to-use-a-work-session",
+    "href": "cosc435/slides/module07-capstone.html#how-to-use-a-work-session",
     "title": "Module 7: Applications & Capstone",
-    "section": "No New Content Today",
-    "text": "No New Content Today\n\nThis is an open work session — the professor circulates to answer questions and help debug, and class time also includes a Final Exam review\nCome with your team’s notebook open and specific questions ready — “my tiled kernel gives the wrong answer” is more useful to bring than “I’m stuck,” since it lets troubleshooting start immediately\nIf your team hasn’t started CK-14 Part A (the tiled kernel) yet, today is the day — Dec 11’s Capstone Lab 2 is a demo day, not a first-attempt day\n\n\n~1 min. No lecture content to prepare — this slide exists purely so the deck has a placeholder for this date, matching every other module’s session structure. Use actual class time for circulating and debugging, not presenting."
+    "section": "How to Use a Work Session",
+    "text": "How to Use a Work Session\n\nNo new lecture content: the professor circulates to answer questions and help debug\nBring your notebook open and a specific question: “my tiled kernel gives the wrong answer for the last block” gets help faster than “I’m stuck”\nHaven’t started CK-14 Part A (the tiled kernel)? Start it in this session, while help is in the room\n\n\n~1 min. Use class time for circulating and debugging, not presenting. Common things to check first: missing second syncthreads(), warm-up inside the timed region (Part D), sim copied to the host and back (Part B)."
   },
   {
     "objectID": "cosc435/slides/module07-capstone.html#one-last-thing",
     "href": "cosc435/slides/module07-capstone.html#one-last-thing",
     "title": "Module 7: Applications & Capstone",
     "section": "One Last Thing",
-    "text": "One Last Thing\nYou have spent a semester learning how to make computation go faster.\nBut a faster recommendation engine is also a recommendation engine that can serve more users, at lower cost, consuming more energy.\nSpeed and scale are not ethically neutral.\n\n~1 min. End the course on this note. EL-05’s three prompts are not a postscript — they are the final exam question the course has been building toward."
+    "text": "One Last Thing\nYou have spent a semester learning how to make computation go faster.\n\nBut a faster recommendation engine is also one that can serve more users, at lower cost, using more energy.\n\n\nSpeed and scale are not ethically neutral.\n\n~1 min. End the course on this note. EL-05’s prompts aren’t a postscript; they’re the question the whole course has been building toward."
   },
   {
     "objectID": "cosc130/slides/14.html#introduction-to-exceptions",

@@ -102,6 +102,8 @@
   <link href="../../site_libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="../../site_libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="../../site_libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
+  <link href="../../site_libs/revealjs/plugin/reveal-chalkboard/font-awesome/css/all.css" rel="stylesheet">
+  <link href="../../site_libs/revealjs/plugin/reveal-chalkboard/style.css" rel="stylesheet">
   <link href="../../site_libs/revealjs/plugin/quarto-support/footer.css" rel="stylesheet">
   <style type="text/css">
     .reveal div.sourceCode {
@@ -114,6 +116,7 @@
     }
     .reveal .slide:not(.center) {
       height: 100%;
+      overflow-y: auto;
     }
     .reveal .slide.scrollable {
       overflow-y: auto;
@@ -208,51 +211,69 @@
 <!--
 INSTRUCTOR NOTES
 ================
-PROMOTED this session (full rewrite/restructure). The prior deck ("Module 8:
-The Capstone", renumbered to Module 7 earlier this engagement) covered the
-capstone spec end-to-end but had ZERO content for three of this module's
-four lecture sessions — schedule.md commits Module 7 to four distinct
-lecture topics (Nov 30 image-processing pipeline, Dec 2 ML inference/cuDNN/
-LLMs, Dec 7 industry case studies, Dec 9 a work session) plus the capstone
-itself, and only the capstone-spec material existed anywhere in the repo.
-That's now restructured into five dated sessions matching schedule.md
-exactly, with three sessions of genuinely new content (Nov 30, Dec 2, Dec 7)
-and the pre-existing capstone-spec content organized under Dec 4 (the
-"Capstone Lab 1... Team kickoff" in-class day) as one comprehensive spec
-walkthrough, since it doesn't split cleanly across dates and Dec 4 is the
-natural in-class moment for it. Dec 9 ("Capstone work session — professor
-circulating") is intentionally a single light pointer slide, not a full
-lecture — it's a work/Q&A session by schedule.md's own description.
+Structure: five parts that can be taught in any order or merged; the deck
+deliberately contains NO calendar dates (the schedule has drifted from
+schedule.md). Deadlines live on Blackboard, not on slides.
+  Part 1  GPU-accelerated image processing (synthesis lecture)
+  Part 2  ML inference on the GPU (builds on Module 6's PyTorch part)
+  Part 3  Capstone walkthrough: CK-13 / CK-14 spec, teams, grading
+  Part 4  GPU computing in industry (four case studies)
+  Part 5  Capstone work sessions + closing slide
+Parts 1, 2 and 4 map to no competency ID, checkpoint or quiz question:
+context lectures, real content, not separately assessed.
 
-None of Nov 30/Dec 2/Dec 7's content maps to a competency ID, checkpoint, or
-quiz question (confirmed via syllabus.md and checkpoint-competency-map.md) —
-consistent with how this course treats other schedule.md-committed context
-lectures (Module 1's historical content, Module 6's Nov 23 ecosystem
-survey): real, substantive material, since slides are students' only
-resource, but explicitly not separately assessed.
-
-Also fixed while promoting: every speaker note in this deck previously had
-zero suggested-time budgets (the one standard this deck violated that no
-other promoted module did) — added throughout. All [CONTENT] placeholder
-notes resolved: genuinely explanatory content (the academic-integrity policy
-on Part G, the Part F worked example) moved onto visible slides; pure
-delivery guidance kept in notes with a time budget added.
+AUDIT PASS (slide-audit, whole deck). YAML now matches modules 5-6.
+All dates removed (session headers, "This Week" slides, Key Dates table,
+"due" annotations, EL due dates, notes). Fixed against the checkpoints:
+  - CK-13 Part C slide showed an invented kernel (sim_naive(Q, D, sim),
+    gaps inside the code). Now matches the notebook: naive_similarity(Q, D,
+    sim, n_q, n_db, d), gaps = bounds guard / dot-product loop / write.
+  - CK-14 Part A slide: kernel now matches the notebook (n_q, n_db, d
+    arguments, blockDim indexing, the actual tile loads). Part A has 4 gaps
+    (1a, 1b, 2, 3), not 3; Gap 4 (argpartition) is in Part B — added.
+  - CK-14 Part F list replaced with the notebook's actual suggestions.
+  - CK-14 Part B starter does cp.asarray(sim_tiled) on the HOST copy:
+    a 400 MB round trip. Now taught as the capstone's instance of Part 1's
+    minimize-transfers lesson (and a natural Part F choice).
+  - Stage 2 called an undefined box_blur_2d_kernel(gray, radius=2); now
+    launches Module 3's actual box_blur_2d on CuPy arrays. Grayscale casts
+    to float32 first (uint8 * Python float gives float64 in CuPy/NumPy).
+    Image.open(...).convert("RGB") so PNGs with alpha still give 3 channels.
+  - Cross-refs: PCIe / minimize transfers are Module 2 (was "Module 4");
+    GPU-side RNG is Module 6 (was "Module 5"); overhead-vs-size is Module 1
+    and Module 3's timing sweep.
+  - cuDNN only benchmarks algorithms when torch.backends.cudnn.benchmark =
+    True; by default it picks by heuristics.
+  - LLM memory-bound claim qualified: true for token-by-token generation at
+    small batch; batching users raises arithmetic intensity.
+  - Strubell et al. (2019): the headline figure compares to ~5 CARS'
+    lifetime emissions (incl. fuel), not five trans-American flights.
+    (EL-05's reading prompt repeats the flights claim — worth correcting.)
+  - Multi-GPU training sync is an all-reduce: tied to Module 5's reduction.
+Added: Key Takeaways for Parts 1, 2, 4; a round-trip bad-vs-good example;
+PyTorch DataLoader/pin_memory code; LLM bandwidth back-of-envelope;
+"Milestones at a glance" table replacing the Key Dates table.
+Figures: image-pipeline, batching-overhead, capstone-pipeline (slides/diags/).
+NOT run: CuPy/Numba/PyTorch aren't installed on the authoring machine.
+Speaker notes on the CK-13/CK-14 kernel slides contain the gap answers;
+they ship inside the rendered HTML, so don't post this deck before the
+capstone is graded if that matters.
 -->
 </section>
 <section>
-<section id="session-1-nov-30-gpu-accelerated-image-processing" class="title-slide slide level1 center">
-<h1>Session 1 · Nov 30 · GPU-Accelerated Image Processing</h1>
+<section id="part-1-gpu-accelerated-image-processing" class="title-slide slide level1 center">
+<h1>Part 1 · GPU-Accelerated Image Processing</h1>
 
 </section>
-<section id="todays-plan" class="slide level2">
-<h2>Today’s Plan</h2>
+<section id="plan" class="slide level2">
+<h2>Plan</h2>
 <ul>
-<li>A complete, realistic pipeline: load an image, process it on the GPU, get the result back</li>
-<li>Where each stage of that pipeline maps to what you’ve already learned this semester</li>
-<li>Why this exact shape — load → transfer → compute → transfer → save — is also the capstone’s shape</li>
+<li class="fragment">A <em>complete, realistic pipeline</em>: load an image, process it on the GPU, save the result</li>
+<li class="fragment">Where each stage maps to <em>something you’ve already learned</em></li>
+<li class="fragment">Why this shape (<em>load → transfer → compute → transfer → save</em>) is also the <em>capstone’s</em> shape</li>
 </ul>
 <aside class="notes">
-<p>~1 min. Full 50-min session, no quiz. This is a synthesis lecture — the goal is showing students that Modules 2-6 already taught them everything needed for a complete, real pipeline, not introducing new mechanics.</p>
+<p>~1 min. Synthesis lecture: the goal is showing students that Modules 2–6 already taught them everything a real pipeline needs, not introducing new mechanics.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -267,28 +288,9 @@ delivery guidance kept in notes with a time budget added.
 </section>
 <section id="the-full-pipeline-end-to-end" class="slide level2">
 <h2>The Full Pipeline, End to End</h2>
-<pre><code>Disk (JPEG/PNG file)
-   │  decode — turn compressed bytes into a raw pixel array
-   ▼
-Host (NumPy array, shape (H, W, 3), uint8)
-   │  cuda.to_device() / cp.asarray()          ← Module 2 / Module 6
-   ▼
-Device (GPU memory)
-   │  process — one or more GPU kernels or CuPy ops
-   ▼
-Device (GPU memory, transformed)
-   │  copy_to_host() / cp.asnumpy()            ← Module 2 / Module 6
-   ▼
-Host (NumPy array)
-   │  encode — turn the array back into a file format
-   ▼
-Disk (result image) or display</code></pre>
-<ul>
-<li>Every arrow in this diagram is something you’ve already written this semester — a decode/encode step (ordinary Python, not GPU-specific) bookending a host↔︎device transfer and a GPU compute stage</li>
-<li>The “process” stage is where your semester’s kernel-writing skills (Modules 2-5) or library calls (Module 6) actually do the work</li>
-</ul>
-<aside class="notes">
-<p>~3 min. This diagram is worth drawing on the board from memory — it’s the same “three-step cycle” from Module 6’s CuPy lecture (transfer, compute, transfer back), just with real disk I/O bookending it this time.</p>
+
+<img data-src="diags/image-pipeline.svg" alt="Three columns labeled Disk, Host RAM (CPU), and GPU memory, with a dashed vertical line between host and GPU labeled PCIe (slowest link). Top row: photo.jpg on disk, an arrow labeled decode to a host box arr (H, W, 3) uint8, then a thick orange arrow labeled cp.asarray, 1 in, once, crossing PCIe into a large green GPU box titled all processing stays here, containing a chain of four steps: to float32, grayscale, box blur, ... more ops. From the bottom of the GPU box a thick orange arrow labeled cp.asnumpy, 2 out, once, crosses PCIe back to a host box result (H, W) uint8, then an arrow labeled encode to blurred.png on disk. A note in the disk column says decode / encode: ordinary CPU work." width="820" class="r-stretch"><aside class="notes">
+<p>~3 min. Walk the figure left-to-right along the top, then right-to-left along the bottom. It’s Module 6’s three-step cycle (transfer, compute, transfer back) with real disk I/O bookending it. Point at the two orange arrows: everything this part teaches is about keeping it to those two.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -300,22 +302,63 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</section>
+<section class="slide level2">
+
+<ul>
+<li class="fragment"><em>Decode and encode</em> are ordinary Python on the CPU, not GPU work</li>
+<li class="fragment">The two <em>orange arrows</em> cross PCIe: Module 2’s <em>slowest link</em>, so there are exactly <em>two</em> of them</li>
+<li class="fragment">The <em>green box</em> is where your kernels (Modules 2–5) or library calls (Module 6) do the work</li>
+</ul>
 </section>
 <section id="stage-1-load-and-decode" class="slide level2">
 <h2>Stage 1: Load and Decode</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
-<span id="cb2-2"><a></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-3"><a></a></span>
-<span id="cb2-4"><a></a>img <span class="op">=</span> Image.<span class="bu">open</span>(<span class="st">"photo.jpg"</span>)            <span class="co"># decode — ordinary CPU work, not GPU</span></span>
-<span id="cb2-5"><a></a>arr <span class="op">=</span> np.array(img, dtype<span class="op">=</span>np.uint8)      <span class="co"># shape (H, W, 3) — a NumPy array</span></span>
-<span id="cb2-6"><a></a><span class="bu">print</span>(arr.shape, arr.dtype)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
+<span id="cb1-2"><a></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a></a></span>
+<span id="cb1-4"><a></a>img <span class="op">=</span> Image.<span class="bu">open</span>(<span class="st">"photo.jpg"</span>).convert(<span class="st">"RGB"</span>)   <span class="co"># decode: CPU work</span></span>
+<span id="cb1-5"><a></a>arr <span class="op">=</span> np.array(img, dtype<span class="op">=</span>np.uint8)            <span class="co"># an ordinary NumPy array</span></span>
+<span id="cb1-6"><a></a><span class="bu">print</span>(arr.shape, arr.dtype)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
+<p><strong>Output</strong> (for a 1080p photo): <code>(1080, 1920, 3) uint8</code></p>
+</div>
+<div class="fragment">
 <ul>
-<li>Decoding a compressed image format (JPEG, PNG) into a raw pixel array happens on the <strong>CPU</strong> — this step has nothing to do with the GPU, and there’s no reason to change that</li>
-<li>The result is an ordinary NumPy array — a 3D array of <code>(height, width, channels)</code> — exactly the kind of array-shaped data every GPU technique this semester has assumed</li>
-<li>This is also where a real pipeline decides on a <strong>batch</strong>: loading and processing many images together, rather than one at a time, to better amortize GPU overhead (Module 3’s fixed-overhead-vs-problem-size lesson, applied directly)</li>
+<li class="fragment">Decoding a compressed format (JPEG, PNG) into raw pixels happens on the <em>CPU</em>. There’s no need to change that</li>
+<li class="fragment">The result is a 3D array: <em>(height, width, channels)</em>. <code>.convert("RGB")</code> guarantees <em>3 channels</em> even if a PNG has transparency</li>
+<li class="fragment">A real pipeline also picks a <em>batch</em> here: load <em>many images</em> and process them together, so the GPU’s <em>fixed overhead</em> is paid once (Module 1’s “when does the GPU lose”, Module 3’s timing sweep)</li>
 </ul>
 <aside class="notes">
-<p>~2 min. Worth naming explicitly: decoding is <em>not</em> a GPU task — some pipelines do move decoding to the GPU (NVIDIA’s nvJPEG library exists for exactly this), but that’s beyond this course’s scope. The point here is recognizing which stages are naturally CPU work and which are naturally GPU work.</p>
+<p>~2 min. Worth naming: some pipelines do decode on the GPU (NVIDIA’s nvJPEG library), but that’s beyond this course. The point is recognizing which stages are naturally CPU work and which are naturally GPU work.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="stage-2a-transfer-then-grayscale" class="slide level2">
+<h2>Stage 2a: Transfer, Then Grayscale</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a></a><span class="im">import</span> cupy <span class="im">as</span> cp</span>
+<span id="cb2-2"><a></a></span>
+<span id="cb2-3"><a></a>rgb <span class="op">=</span> cp.asarray(arr).astype(cp.float32)     <span class="co"># ① host → device, once</span></span>
+<span id="cb2-4"><a></a></span>
+<span id="cb2-5"><a></a><span class="co"># Grayscale: a weighted sum of the three color channels</span></span>
+<span id="cb2-6"><a></a>gray <span class="op">=</span> (<span class="fl">0.299</span> <span class="op">*</span> rgb[:, :, <span class="dv">0</span>]</span>
+<span id="cb2-7"><a></a>      <span class="op">+</span> <span class="fl">0.587</span> <span class="op">*</span> rgb[:, :, <span class="dv">1</span>]</span>
+<span id="cb2-8"><a></a>      <span class="op">+</span> <span class="fl">0.114</span> <span class="op">*</span> rgb[:, :, <span class="dv">2</span>])                <span class="co"># shape (H, W), float32</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment">Grayscale is <em>element-wise</em>: each output pixel depends only on the <em>same pixel’s</em> three channels (Module 2’s “one thread, one output” shape, written as CuPy ops)</li>
+<li class="fragment">Convert to <em>float32</em> first: <code>uint8 * 0.299</code> would silently give <em>float64</em>, which is slower on the GPU and twice the memory</li>
+</ul>
+<aside class="notes">
+<p>~2 min. The weights (0.299, 0.587, 0.114) are the standard luma weights: green counts most because the eye is most sensitive to it. Not examinable; mention only if asked.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -328,27 +371,23 @@ Disk (result image) or display</code></pre>
           display:block!important;
       }</style></aside>
 </section>
-<section id="stage-2-transfer-and-process" class="slide level2">
-<h2>Stage 2: Transfer and Process</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a></a><span class="im">import</span> cupy <span class="im">as</span> cp</span>
-<span id="cb3-2"><a></a></span>
-<span id="cb3-3"><a></a>arr_gpu <span class="op">=</span> cp.asarray(arr)                       <span class="co"># host → device (Module 6)</span></span>
-<span id="cb3-4"><a></a></span>
-<span id="cb3-5"><a></a><span class="co"># Grayscale: a weighted sum across the color channels — an element-wise op</span></span>
-<span id="cb3-6"><a></a>gray_gpu <span class="op">=</span> (<span class="fl">0.299</span> <span class="op">*</span> arr_gpu[:, :, <span class="dv">0</span>]</span>
-<span id="cb3-7"><a></a>          <span class="op">+</span> <span class="fl">0.587</span> <span class="op">*</span> arr_gpu[:, :, <span class="dv">1</span>]</span>
-<span id="cb3-8"><a></a>          <span class="op">+</span> <span class="fl">0.114</span> <span class="op">*</span> arr_gpu[:, :, <span class="dv">2</span>])</span>
-<span id="cb3-9"><a></a></span>
-<span id="cb3-10"><a></a><span class="co"># Box blur: a 2D stencil, exactly Module 3's box-blur kernel — could be</span></span>
-<span id="cb3-11"><a></a><span class="co"># written as a @cuda.jit kernel instead of a CuPy call, same underlying idea</span></span>
-<span id="cb3-12"><a></a>blurred_gpu <span class="op">=</span> box_blur_2d_kernel(gray_gpu, radius<span class="op">=</span><span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="stage-2b-blur-with-your-module-3-kernel" class="slide level2">
+<h2>Stage 2b: Blur with Your Module 3 Kernel</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a></a><span class="im">from</span> numba <span class="im">import</span> cuda</span>
+<span id="cb3-2"><a></a><span class="co"># box_blur_2d: the Module 3 kernel, copied in unchanged</span></span>
+<span id="cb3-3"><a></a></span>
+<span id="cb3-4"><a></a>H, W <span class="op">=</span> gray.shape</span>
+<span id="cb3-5"><a></a>blurred <span class="op">=</span> cp.empty_like(gray)                 <span class="co"># output, allocated on the GPU</span></span>
+<span id="cb3-6"><a></a>threads <span class="op">=</span> (<span class="dv">16</span>, <span class="dv">16</span>)</span>
+<span id="cb3-7"><a></a>blocks  <span class="op">=</span> ((H <span class="op">+</span> <span class="dv">15</span>) <span class="op">//</span> <span class="dv">16</span>, (W <span class="op">+</span> <span class="dv">15</span>) <span class="op">//</span> <span class="dv">16</span>)</span>
+<span id="cb3-8"><a></a>box_blur_2d[blocks, threads](gray, blurred, H, W, <span class="dv">2</span>)   <span class="co"># 5×5 window</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>Grayscale conversion is a straightforward element-wise operation — the same “one thread/one CuPy op, one output” shape used everywhere since Module 2</li>
-<li>Blurring is a <strong>stencil</strong> (Module 3) — each output pixel depends on a neighborhood of inputs, with a boundary condition needed at the image edges</li>
-<li>A real pipeline mixes both styles freely: CuPy for standard operations, a hand-written Numba kernel for anything with no library equivalent — exactly Module 6’s CuPy-vs-Numba decision, applied to image processing specifically</li>
+<li class="fragment">A blur is a <em>stencil</em> (Module 3): each output pixel reads a <em>neighborhood</em>, <em>clamped</em> at the image edges</li>
+<li class="fragment">The Numba kernel runs <em>directly on CuPy arrays</em>, with no copy (Module 6’s zero-copy interop)</li>
+<li class="fragment">Mix freely: <em>CuPy</em> for standard operations, a <em>hand-written kernel</em> when no library call does exactly what you need</li>
 </ul>
 <aside class="notes">
-<p>~4 min. This slide’s whole point is recognition: grayscale = Module 2’s element-wise pattern, blur = Module 3’s stencil pattern, applied to real pixel data instead of a synthetic array. Nothing here is new syntax.</p>
+<p>~3 min. The whole point is recognition: grayscale = element-wise, blur = stencil, applied to real pixels instead of a synthetic array. Nothing here is new syntax. radius=2 means a (2·2+1)² = 25-tap window.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -363,16 +402,16 @@ Disk (result image) or display</code></pre>
 </section>
 <section id="stage-3-transfer-back-and-save" class="slide level2">
 <h2>Stage 3: Transfer Back and Save</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a></a>result_cpu <span class="op">=</span> cp.asnumpy(blurred_gpu)             <span class="co"># device → host (Module 6)</span></span>
-<span id="cb4-2"><a></a>result_img <span class="op">=</span> Image.fromarray(result_cpu.astype(np.uint8))</span>
-<span id="cb4-3"><a></a>result_img.save(<span class="st">"blurred_photo.jpg"</span>)             <span class="co"># encode — CPU work again</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a></a>result <span class="op">=</span> cp.asnumpy(blurred)                         <span class="co"># ② device → host, once</span></span>
+<span id="cb4-2"><a></a>result <span class="op">=</span> result.clip(<span class="dv">0</span>, <span class="dv">255</span>).astype(np.uint8)</span>
+<span id="cb4-3"><a></a>Image.fromarray(result).save(<span class="st">"blurred.png"</span>)          <span class="co"># encode: CPU work</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>The device→host transfer is the same call from Module 6’s three-step cycle — and, per Module 4’s PCIe-bottleneck lesson, this is the most expensive single step in the whole pipeline per byte moved</li>
-<li>Saving (encoding back to a compressed format) is CPU work again, mirroring the load stage</li>
-<li><strong>The pipeline-design lesson</strong>: minimize the <em>number</em> of host↔︎device round trips. If you had five processing steps to apply, you’d transfer once, run all five GPU operations back-to-back, and transfer back once — not transfer, process, transfer back, transfer again, process, transfer back (Module 2’s “minimize transfers” rule, applied to a realistic multi-step pipeline)</li>
+<li class="fragment"><code>cp.asnumpy</code> is the <em>second and last</em> PCIe crossing</li>
+<li class="fragment">A 2D <code>uint8</code> array saves as a <em>grayscale</em> image; the clip guards against values <em>outside 0–255</em></li>
+<li class="fragment">Encoding is CPU work again, <em>mirroring</em> Stage 1</li>
 </ul>
 <aside class="notes">
-<p>~2 min. This is the practical payoff of the whole session — the diagram’s five stages exist to set up this one design principle, which transfers directly to the capstone’s own pipeline (next session’s framing, and Dec 4’s spec walkthrough).</p>
+<p>~1 min. Short slide; the design lesson is on the next one.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -385,14 +424,27 @@ Disk (result image) or display</code></pre>
           display:block!important;
       }</style></aside>
 </section>
-<section id="this-week" class="slide level2">
-<h2>This Week</h2>
+<section id="the-pipeline-lesson-cross-pcie-twice" class="slide level2">
+<h2>The Pipeline Lesson: Cross PCIe Twice</h2>
+<p>With three processing steps, don’t do this:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a></a><span class="cf">for</span> step <span class="kw">in</span> [to_gray, blur, sharpen]:</span>
+<span id="cb5-2"><a></a>    x_gpu <span class="op">=</span> cp.asarray(x)          <span class="co"># in ...</span></span>
+<span id="cb5-3"><a></a>    x_gpu <span class="op">=</span> step(x_gpu)</span>
+<span id="cb5-4"><a></a>    x <span class="op">=</span> cp.asnumpy(x_gpu)          <span class="co"># ... and out, every step</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
+<p>Do this:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a></a>x_gpu <span class="op">=</span> cp.asarray(x)              <span class="co"># in, once</span></span>
+<span id="cb6-2"><a></a><span class="cf">for</span> step <span class="kw">in</span> [to_gray, blur, sharpen]:</span>
+<span id="cb6-3"><a></a>    x_gpu <span class="op">=</span> step(x_gpu)            <span class="co"># stays on the GPU</span></span>
+<span id="cb6-4"><a></a>x <span class="op">=</span> cp.asnumpy(x_gpu)              <span class="co"># out, once</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="fragment">
 <ul>
-<li><strong>Dec 2 (next lecture):</strong> ML inference on GPU — the same load→transfer→process→transfer pipeline shape, applied to a neural network instead of an image filter</li>
-<li>This pipeline shape — and the “minimize transfers” lesson specifically — is exactly the shape the capstone’s own pipeline takes (embeddings in, similarity computed on GPU, top-K results out)</li>
+<li class="fragment">A 1080p RGB image in float32 is about <em>25 MB</em>. At PCIe’s <em>~16 GB/s</em> that’s <em>~1.5 ms each way</em>, often <em>longer than the kernel</em> that processes it</li>
+<li class="fragment">The first version pays that <em>six times</em>, the second <em>twice</em>: Module 2’s <em>minimize transfers</em> rule, applied to a real pipeline</li>
 </ul>
 <aside class="notes">
-<p>~1 min. Closing pointer slide.</p>
+<p>~3 min. This is the practical payoff of Part 1, and it transfers directly to the capstone (Part 3 shows the capstone’s own version of this mistake hiding in the starter code). Arithmetic: 1920 × 1080 × 3 × 4 bytes ≈ 24.9 MB; 24.9 MB / 16 GB/s ≈ 1.6 ms.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -404,25 +456,45 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
-<section class="slide level2">
-
+<section id="key-takeaways-image-processing" class="slide level2">
+<h2>Key Takeaways: Image Processing</h2>
+<ul>
+<li class="fragment">A real pipeline is <em>decode → in → compute → out → encode</em>; only the middle is GPU work</li>
+<li class="fragment">Grayscale is <em>element-wise</em>; blur is a <em>stencil</em>. Both are patterns you’ve already written</li>
+<li class="fragment">CuPy ops and Numba kernels <em>share GPU arrays</em> with no copying</li>
+<li class="fragment">Cross PCIe <em>once in, once out</em>, no matter how many processing steps sit in between</li>
+</ul>
+<aside class="notes">
+<p>~1 min.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section></section>
 <section>
-<section id="session-2-dec-2-ml-inference-on-gpu" class="title-slide slide level1 center">
-<h1>Session 2 · Dec 2 · ML Inference on GPU</h1>
+<section id="part-2-ml-inference-on-the-gpu" class="title-slide slide level1 center">
+<h1>Part 2 · ML Inference on the GPU</h1>
 
 </section>
-<section id="todays-plan-1" class="slide level2">
-<h2>Today’s Plan</h2>
+<section id="plan-1" class="slide level2">
+<h2>Plan</h2>
 <ul>
-<li>The same pipeline shape from Nov 30, applied to a neural network</li>
-<li>How PyTorch actually moves data for real models — beyond the single-tensor case from Module 6</li>
-<li>What cuDNN does, and why it matters specifically for neural-network workloads</li>
-<li>Batching strategy, and the connection to large language models (LLMs)</li>
+<li class="fragment">The <em>same pipeline shape</em>, applied to a <em>neural network</em></li>
+<li class="fragment">How PyTorch moves data <em>at realistic scale</em></li>
+<li class="fragment">What <em>cuDNN</em> does, and why it matters</li>
+<li class="fragment"><em>Batching</em>, and the connection to <em>large language models</em></li>
 </ul>
 <aside class="notes">
-<p>~1 min. Full 50-min session, no quiz. Builds directly on Module 6’s Nov 18 PyTorch session — that session taught the mechanics (tensors, <code>.to('cuda')</code>, forward pass); this session is about doing that mechanics <em>well</em>, at realistic scale.</p>
+<p>~1 min. Builds directly on Module 6’s PyTorch part: that taught the mechanics (tensors, .to(‘cuda’), a forward pass); this part is about doing them well, at realistic scale.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -437,16 +509,17 @@ Disk (result image) or display</code></pre>
 </section>
 <section id="recap-the-forward-pass-at-toy-scale" class="slide level2">
 <h2>Recap: The Forward Pass, at Toy Scale</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a></a>x_gpu <span class="op">=</span> x_cpu.to(<span class="st">'cuda'</span>)</span>
-<span id="cb5-2"><a></a><span class="cf">with</span> torch.no_grad():</span>
-<span id="cb5-3"><a></a>    logits_gpu <span class="op">=</span> model(x_gpu)</span>
-<span id="cb5-4"><a></a>logits_cpu <span class="op">=</span> logits_gpu.cpu()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a></a>x_gpu <span class="op">=</span> x_cpu.to(<span class="st">'cuda'</span>)          <span class="co"># in</span></span>
+<span id="cb7-2"><a></a><span class="cf">with</span> torch.no_grad():</span>
+<span id="cb7-3"><a></a>    logits_gpu <span class="op">=</span> model(x_gpu)     <span class="co"># compute, entirely on the GPU</span></span>
+<span id="cb7-4"><a></a>logits_cpu <span class="op">=</span> logits_gpu.cpu()     <span class="co"># out</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>Module 6 (Nov 18) taught this exact pattern on a tiny, single batch of 32 samples — enough to learn the mechanics, not enough to reflect how inference actually runs in production</li>
-<li>Today’s question: what changes when the model is large, the data keeps arriving continuously, and performance actually matters?</li>
+<li class="fragment">Module 6 ran this on <em>one batch of 32 inputs</em>: enough to learn the mechanics</li>
+<li class="fragment">It’s Part 1’s pipeline again: <em>in, compute, out</em></li>
+<li class="fragment">The question now: what changes when the model is <em>large</em>, data <em>keeps arriving</em>, and <em>speed matters</em>?</li>
 </ul>
 <aside class="notes">
-<p>~2 min. Brief recap slide — don’t re-teach Module 6’s content, just anchor today’s material against it.</p>
+<p>~2 min. Don’t re-teach Module 6; just anchor this part against it.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -461,13 +534,21 @@ Disk (result image) or display</code></pre>
 </section>
 <section id="how-pytorch-really-moves-data" class="slide level2">
 <h2>How PyTorch Really Moves Data</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a></a>loader <span class="op">=</span> DataLoader(dataset, batch_size<span class="op">=</span><span class="dv">256</span>, pin_memory<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb8-2"><a></a></span>
+<span id="cb8-3"><a></a><span class="cf">for</span> x_cpu, _ <span class="kw">in</span> loader:</span>
+<span id="cb8-4"><a></a>    x_gpu <span class="op">=</span> x_cpu.to(<span class="st">'cuda'</span>, non_blocking<span class="op">=</span><span class="va">True</span>)   <span class="co"># copy can overlap compute</span></span>
+<span id="cb8-5"><a></a>    <span class="cf">with</span> torch.no_grad():</span>
+<span id="cb8-6"><a></a>        preds <span class="op">=</span> model(x_gpu).argmax(dim<span class="op">=</span><span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>Real inference systems don’t call <code>.to('cuda')</code> on one batch and stop — they continuously load new data, moving it to the GPU while the <em>previous</em> batch is still being processed</li>
-<li>PyTorch’s <code>DataLoader</code> with <code>pin_memory=True</code> allocates host memory in a way that makes the host→device transfer (Module 2’s PCIe bottleneck, again) faster and lets it overlap with GPU computation, instead of the CPU and GPU strictly taking turns</li>
-<li>This is the same idea as Module 2’s “minimize and overlap transfers” lesson, implemented for you by a library rather than hand-written — recognizing the underlying problem is more valuable than memorizing this specific API</li>
+<li class="fragment">Real systems <em>stream</em> batches: the next batch is copied <em>while the GPU works</em> on the current one</li>
+<li class="fragment"><code>pin_memory=True</code> puts each batch in <em>page-locked</em> host memory, which the GPU can copy from <em>directly and faster</em></li>
+<li class="fragment"><code>non_blocking=True</code> lets that copy <em>overlap</em> with GPU compute instead of the CPU and GPU <em>taking turns</em></li>
 </ul>
+<div class="fragment">
+<p>It’s Module 2’s PCIe lesson again, <em>implemented by a library</em>. Recognizing the problem matters more than memorizing this API; you won’t be asked to write it.</p>
 <aside class="notes">
-<p>~3 min. Keep this at the concept level — <code>pin_memory</code> and overlapped transfer are real PyTorch features, but this course doesn’t require students to write this code. The goal is recognizing “oh, this is Module 2’s transfer-minimization lesson, industrialized.”</p>
+<p>~3 min. Keep this at the concept level. “Page-locked” = the OS promises not to move or swap that memory, so the GPU’s copy engine can read it directly; ordinary memory has to be staged through a pinned buffer first.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -479,17 +560,49 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="what-cudnn-does" class="slide level2">
 <h2>What cuDNN Does</h2>
 <ul>
-<li><strong>cuDNN</strong> (mentioned in Module 6’s library-ecosystem slide) is NVIDIA’s library of hand-tuned neural-network building blocks — convolutions, pooling, activation functions, normalization layers</li>
-<li>A convolution (the core operation in image-processing neural networks) can be computed several genuinely different ways on a GPU — as a direct sliding-window stencil (Module 3’s territory), or by reformulating it as a matrix multiply (Module 6’s <code>@</code>/cuBLAS territory), among others — and the fastest choice depends on the exact layer shape</li>
-<li>cuDNN automatically benchmarks several implementations for your specific layer sizes and picks the fastest one at runtime — the same “which tool for this job” judgment call from Module 6 (CuPy vs.&nbsp;Numba), except cuDNN makes the call <em>for you</em>, per operation, automatically</li>
-<li>PyTorch calls into cuDNN under the hood every time you run a convolutional layer — you never see cuDNN directly, but it’s doing real work every forward pass</li>
+<li class="fragment"><strong>cuDNN</strong> (from Module 6’s library list) is NVIDIA’s library of <em>hand-tuned neural-network building blocks</em>: convolutions, pooling, activations, normalization</li>
+<li class="fragment">A <em>convolution</em> (the core of image networks) is a <em>weighted stencil</em>: Module 3’s box blur, with <em>learned weights</em> instead of equal ones</li>
+</ul>
+<div class="fragment">
+<ul>
+<li class="fragment">It can be computed several <em>genuinely different</em> ways:
+<ul>
+<li class="fragment">as a <em>direct stencil</em> (Module 3’s territory)</li>
+<li class="fragment">reshaped into one big <em>matrix multiply</em> (Module 6’s <code>@</code> / cuBLAS territory)</li>
+<li class="fragment">via <em>FFTs</em> or other tricks</li>
+</ul></li>
+<li class="fragment">Which is fastest depends on the <em>exact layer shape</em></li>
 </ul>
 <aside class="notes">
-<p>~3 min. This directly connects Module 3’s stencil framing and Module 6’s library-selection framing to a single real example: a convolution genuinely <em>is</em> a stencil, computed by a library that’s smart enough to also compute it as a matmul when that’s faster.</p>
+<p>~2 min. The “matrix multiply” route copies each input window into a row of a big matrix (im2col) and multiplies by the stacked filters; mention only if asked.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section class="slide level2">
+
+<ul>
+<li class="fragment">cuDNN <em>chooses an algorithm per layer</em>. By default it uses <em>built-in rules of thumb</em></li>
+<li class="fragment">With <code>torch.backends.cudnn.benchmark = True</code>, it <em>times several algorithms</em> on the first call for each input shape and <em>caches the fastest</em></li>
+<li class="fragment">That’s Module 6’s “which tool for this job” decision, made <em>automatically, per operation</em></li>
+<li class="fragment">PyTorch calls cuDNN <em>under the hood</em> every time a convolutional layer runs: you never see it, but it does the work</li>
+</ul>
+<aside class="notes">
+<p>~1 min. benchmark mode pays a one-time cost per new input shape — great when shapes are fixed (same image size every batch), bad when they keep changing.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -504,57 +617,13 @@ Disk (result image) or display</code></pre>
 </section>
 <section id="batching-strategy" class="slide level2">
 <h2>Batching Strategy</h2>
-<p>[DIAGRAM] — Two small bar charts side by side, sharing a y-axis labeled “time.” <em>Left, “batch size = 1”:</em> many thin, short bars in a row, each representing one input processed alone, with a large gray “launch overhead” segment at the base of every single bar (the overhead repeats every time). <em>Right, “batch size = 32”:</em> one much taller bar representing 32 inputs processed together, with a single “launch overhead” segment at its base — proportionally tiny compared to the much larger “useful compute” segment above it. Caption under both: “Same total work, very different overhead-to-work ratio.”</p>
-<ul>
-<li>Running inference one input at a time badly underuses a GPU — the same “problem too small to fill the device” failure mode from Module 1’s “when does the GPU lose” slide</li>
-<li><strong>Batching</strong>: group many inputs together into one larger tensor, and run the forward pass once on the whole batch — turning many small, overhead-dominated launches into one large, throughput-dominated one</li>
-<li>Larger batches generally mean better GPU utilization and higher throughput (more total inferences per second) — but also higher <strong>latency</strong> for any single input (it has to wait for the rest of its batch to arrive) and more GPU memory used at once</li>
-<li>This is a direct, concrete instance of Module 1’s latency-vs-throughput tradeoff: a production system tunes batch size deliberately, trading a little per-request latency for much better aggregate throughput</li>
+
+<img data-src="diags/batching-overhead.svg" alt="Two horizontal timelines sharing a time axis. Top row, labeled batch size = 1 (32 separate launches): eight repeated pairs of a gray block and a thin blue block, followed by the text ... x32. Bottom row, labeled batch size = 32 (one launch): a single gray block followed by one wider blue block, then done with a check mark, finishing far earlier than the top row. Legend: gray = fixed overhead (launch, transfer); blue = useful compute." width="760" class="r-stretch"><ul>
+<li class="fragment">One input at a time pays the <em>fixed overhead 32 times</em> and leaves the GPU <em>mostly idle</em> (Module 1’s “problem too small”)</li>
+<li class="fragment"><strong>Batching</strong>: stack many inputs into <em>one tensor</em>, run the forward pass <em>once</em></li>
 </ul>
 <aside class="notes">
-<p>~3 min. Tie explicitly back to Module 1’s very first architectural framing — latency-optimized vs.&nbsp;throughput-optimized wasn’t just about comparing CPU to GPU, it’s a design knob <em>within</em> GPU workloads too, and batch size is exactly that knob for inference.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="the-llm-connection" class="slide level2">
-<h2>The LLM Connection</h2>
-<ul>
-<li>Large language models (the kind behind chatbots and code assistants) are, at their computational core, an enormous, repeated sequence of matrix multiplies — the same <code>@</code> operator from Module 6, just at a scale of billions of parameters</li>
-<li>Generating text one token at a time (autoregressive generation) means running a forward pass repeatedly, once per output token — each pass is itself a batch-and-inference problem exactly like this session’s content, just chained many times in a row</li>
-<li>LLM inference is famously <strong>memory-bandwidth-bound</strong>, not compute-bound (Module 1’s arithmetic-intensity preview, Module 4’s roofline model) — moving the model’s billions of parameters from GPU memory to the compute units, over and over, is often the actual bottleneck, not the arithmetic itself</li>
-<li>This is why LLM-serving hardware emphasizes memory bandwidth and capacity as much as raw FLOPS — a direct, large-scale echo of Module 1’s memory-wall lesson from week 3</li>
-</ul>
-<aside class="notes">
-<p>~3 min. This is the “why does everyone care about GPUs right now” payoff, made concrete with the actual dominant workload — tie it back explicitly to arithmetic intensity (Module 1/4) so it reads as an application of a concept already taught, not a new fact to memorize.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="this-week-1" class="slide level2">
-<h2>This Week</h2>
-<ul>
-<li><strong>Dec 4:</strong> Capstone Lab 1 — a full walkthrough of the capstone spec, both milestones, and what’s expected of your team</li>
-<li><strong>Dec 7 (following lecture):</strong> A survey of GPU computing across industries — training, rendering, genomics, finance</li>
-</ul>
-<aside class="notes">
-<p>~1 min. Closing pointer slide.</p>
+<p>~2 min. Point at the gray blocks first: same total useful work in both rows, but the top row is mostly overhead.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -569,22 +638,63 @@ Disk (result image) or display</code></pre>
 </section>
 <section class="slide level2">
 
-</section></section>
-<section>
-<section id="session-3-dec-4-capstone-lab-1-the-spec-walkthrough" class="title-slide slide level1 center">
-<h1>Session 3 · Dec 4 · Capstone Lab 1 — The Spec Walkthrough</h1>
-
-</section>
-<section id="todays-plan-2" class="slide level2">
-<h2>Today’s Plan</h2>
 <ul>
-<li>The capstone problem, revisited now that you can actually build it</li>
-<li>Both milestones (CK-13, CK-14) — what each one asks for, and the code you’ll write</li>
-<li>Team structure and how grading works</li>
-<li>What to do before you leave class today</li>
+<li class="fragment">Bigger batches → better <em>GPU utilization</em> and higher <em>throughput</em> (inferences per second)</li>
+<li class="fragment">But also higher <em>latency</em> for each input: it <em>waits for its batch</em> to fill</li>
+<li class="fragment">And more <em>GPU memory</em> in use at once</li>
+</ul>
+<div class="fragment">
+<p>This is Module 1’s <em>latency vs.&nbsp;throughput</em> tradeoff, as a <em>knob you set</em>: production systems tune batch size deliberately.</p>
+<aside class="notes">
+<p>~1 min. Latency-optimized vs.&nbsp;throughput-optimized wasn’t only about CPU vs.&nbsp;GPU; it’s a design knob within GPU workloads too, and batch size is that knob for inference.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="the-llm-connection" class="slide level2">
+<h2>The LLM Connection</h2>
+<ul>
+<li class="fragment">Large language models (chatbots, code assistants) are, at their core, a <em>huge, repeated sequence of matrix multiplies</em>: Module 6’s <code>@</code>, with <em>billions of parameters</em></li>
+<li class="fragment">Text is generated <em>one token at a time</em>: a <em>full forward pass per token</em>, chained many times</li>
+</ul>
+<div class="fragment">
+<ul>
+<li class="fragment">Each token’s forward pass must <em>read every weight</em> from GPU memory</li>
+<li class="fragment">A 7-billion-parameter model in 16-bit floats is <em>~14 GB of weights</em>. At a T4’s <em>~320 GB/s</em>, just reading them takes <em>~44 ms</em>, so <em>≤ ~23 tokens/s</em>, no matter how fast the arithmetic is</li>
 </ul>
 <aside class="notes">
-<p>~1 min. In-class work day (per schedule.md: “Team kickoff. Problem selection, data prep, notebook scaffold”). CK-13 is due Dec 1, three days before this session — most teams will already have started; use today for questions, troubleshooting, and previewing CK-14, not a cold-open introduction. Budget the bulk of class time for hands-on work after this walkthrough, not lecture.</p>
+<p>~3 min. Do the arithmetic on the board: 7e9 × 2 bytes = 14 GB; 14 GB / 320 GB/s ≈ 0.044 s. A T4 has 16 GB, so this model just barely fits.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section class="slide level2">
+
+<ul>
+<li class="fragment">So token-by-token generation at small batch sizes is <em>memory-bandwidth-bound</em>, not compute-bound: low <em>arithmetic intensity</em> on Module 4’s <em>roofline</em></li>
+<li class="fragment"><em>Batching many users’ requests</em> lets one read of each weight serve <em>many tokens</em>, raising arithmetic intensity: the batching idea again</li>
+<li class="fragment">That’s why LLM hardware advertises <em>memory bandwidth and capacity</em> as loudly as FLOPS: Module 1’s <em>memory wall</em>, at enormous scale</li>
+</ul>
+<aside class="notes">
+<p>~2 min. This is the “why does everyone care about GPUs right now” payoff. Tie it to arithmetic intensity so it reads as an application of a concept already taught, not a new fact.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -597,14 +707,17 @@ Disk (result image) or display</code></pre>
           display:block!important;
       }</style></aside>
 </section>
-<section id="the-day-1-teaser-revisited" class="slide level2">
-<h2>The Day-1 Teaser, Revisited</h2>
-<blockquote>
-<p><em>Every song is described by 64 numbers. A user is also described by 64 numbers. We measure how well a song matches a user by multiplying those 64 pairs of numbers together and adding them up. We need to find the 10 best matches for 1,000 users, from a library of 100,000 songs, in under a second.</em></p>
-</blockquote>
-<p>You now know everything you need to do this.</p>
+<section id="key-takeaways-ml-inference" class="slide level2">
+<h2>Key Takeaways: ML Inference</h2>
+<ul>
+<li class="fragment">Inference is Part 1’s pipeline again: <em>in, compute, out</em></li>
+<li class="fragment">Libraries <em>overlap transfers with compute</em> (<code>pin_memory</code>, <code>non_blocking</code>)</li>
+<li class="fragment">cuDNN picks the <em>fastest convolution algorithm</em> for each layer: a convolution is a <em>stencil</em> that can also be a <em>matmul</em></li>
+<li class="fragment"><em>Batching</em> trades per-input <em>latency</em> for <em>throughput</em></li>
+<li class="fragment">LLM generation is usually <em>bandwidth-bound</em>: reading the weights, not the math, sets the speed</li>
+</ul>
 <aside class="notes">
-<p>~2 min. Pause here. This slide should feel different today than it did on the first day. Students heard this in week 1 and could not have written a single line of GPU code. Now they can implement it in its entirety.</p>
+<p>~1 min.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -616,12 +729,68 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</section></section>
+<section>
+<section id="part-3-the-capstone-walkthrough" class="title-slide slide level1 center">
+<h1>Part 3 · The Capstone Walkthrough</h1>
+
+</section>
+<section id="plan-2" class="slide level2">
+<h2>Plan</h2>
+<ul>
+<li class="fragment">The capstone problem, <em>revisited</em> now that you can build it</li>
+<li class="fragment">Both milestones, <em>CK-13</em> and <em>CK-14</em>: what each asks for, and the code you’ll write</li>
+<li class="fragment"><em>Teams</em> and <em>grading</em></li>
+<li class="fragment">What to do <em>before you leave class</em></li>
+</ul>
+<aside class="notes">
+<p>~1 min. Run this as an in-class work day: keep the walkthrough brisk and leave the bulk of the time for hands-on work. If teams have already started CK-13, use the time for questions, troubleshooting and previewing CK-14.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="the-teaser-revisited" class="slide level2">
+<h2>The Teaser, Revisited</h2>
+<p>Remember Module 0?</p>
+<blockquote>
+<p><em>Every song is described by 64 numbers. A user is also described by 64 numbers. A song matches a user well when multiplying those 64 pairs together and adding them up gives a big number. Find the 10 best matches for each of 1,000 users, from 100,000 songs, fast.</em></p>
+</blockquote>
+<div class="fragment">
+<p><strong>You now know everything you need to do this.</strong></p>
+<aside class="notes">
+<p>~2 min. Pause here. On the first day students couldn’t write a line of GPU code; now they can implement this in its entirety.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
 </section>
 <section id="what-you-are-building" class="slide level2">
 <h2>What You Are Building</h2>
-<p>A <strong>k-nearest-neighbor recommendation engine</strong>: - Database: 100,000 items (songs, movies, products), each a 64-dimensional embedding - Query: 1,000 users, each a 64-dimensional embedding - Task: for each user, find their top-K most similar items - Metric: <strong>cosine similarity</strong> — but since every vector is pre-normalized (length 1), cosine similarity reduces to a plain <strong>dot product</strong>, no separate distance formula needed</p>
+<p>A <strong>k-nearest-neighbor recommendation engine</strong>:</p>
+<ul>
+<li class="fragment">Database: <em>100,000 items</em> (songs, movies, products), each a <em>64-number embedding</em></li>
+<li class="fragment">Queries: <em>1,000 users</em>, each also 64 numbers</li>
+<li class="fragment">Task: for each user, find the <em>top-K</em> most similar items (K = 10)</li>
+<li class="fragment">Metric: <em>cosine similarity</em>. Every vector is <em>pre-normalized</em> (length 1), so cosine similarity is just the <em>dot product</em></li>
+</ul>
 <aside class="notes">
-<p>~2 min. This is the one conceptual thing to land before the math slide: “cosine similarity” sounds like it needs a scary formula, but with pre-normalized vectors it’s just a dot product — the setup cell handles normalization, students never derive it themselves.</p>
+<p>~2 min. The one conceptual thing to land: “cosine similarity” sounds like it needs a scary formula, but with unit vectors it’s a dot product. The setup cell normalizes; students never derive it.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -636,17 +805,38 @@ Disk (result image) or display</code></pre>
 </section>
 <section id="the-mathematics-the-friendly-version" class="slide level2">
 <h2>The Mathematics (The Friendly Version)</h2>
-<p>Pre-normalized vectors: each <code>||v||₂ = 1.0</code></p>
-<p><span class="math display">\[\text{similarity}(u, v) = u \cdot v = \sum_{k=0}^{63} u_k \cdot v_k\]</span></p>
+<p>Every vector has length 1, so:</p>
+<p><span class="math display">\[\text{similarity}(u, v) = u \cdot v = \sum_{k=0}^{63} u_k \, v_k\]</span></p>
+<div class="fragment">
 <p>All 1,000 × 100,000 similarities at once:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a></a>sim <span class="op">=</span> Q_mat <span class="op">@</span> D_mat.T    <span class="co"># shape (1000, 100_000)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a></a>sim <span class="op">=</span> Q_mat <span class="op">@</span> D_mat.T     <span class="co"># shape (1000, 100_000)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="fragment">
 <p>Top-K per user:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a></a>top_k <span class="op">=</span> cp.argpartition(<span class="op">-</span>sim, K, axis<span class="op">=</span><span class="dv">1</span>)[:, :K]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>The entire mathematical core of the capstone is these two lines — the capstone’s actual difficulty is building and optimizing the GPU kernel that computes the first line efficiently, and understanding every design decision along the way, not the math itself</li>
-</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a></a>top_k <span class="op">=</span> cp.argpartition(<span class="op">-</span>sim, K, axis<span class="op">=</span><span class="dv">1</span>)[:, :K]    <span class="co"># shape (1000, K)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="fragment">
+<p>The <em>whole math</em> is these two lines. The capstone’s real work is a <em>fast GPU kernel</em> for the first one, and <em>understanding every design decision</em> along the way.</p>
 <aside class="notes">
-<p>~2 min. Reassurance slide: if a team is intimidated by “cosine similarity” and “k-nearest-neighbor,” this is the moment to show them it’s two lines of code they already know how to write.</p>
+<p>~2 min. Reassurance slide. Negating sim turns “K largest” into “K smallest”, which is what argpartition finds. The K indices come back in no particular order — the correctness checks compare sets.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="the-capstone-pipeline" class="slide level2">
+<h2>The Capstone Pipeline</h2>
+
+<img data-src="diags/capstone-pipeline.svg" alt="Two columns, Host (CPU) and GPU, separated by a dashed line labeled PCIe. Top: host box Q_mat (1000, 64) and D_mat (100000, 64); an orange arrow labeled in: ~26 MB, cuda.to_device, crosses to GPU box d_Q, d_D. Down the GPU column: an orange box similarity kernel, CK-13: naive, CK-14: tiled; then a yellow box sim (1000, 100000) float32 = 400 MB; then a green box cp.argpartition(-sim, K, axis=1)[:, :K]. From that box an orange arrow labeled out: ~80 KB, cp.asnumpy, crosses back to host box top_k (1000, 10). A note in the host column: the 400 MB matrix never needs to come to the host." width="720" class="r-stretch"><aside class="notes">
+<p>~2 min. Have a team try to label this from memory before you show it: it’s Part 1’s pipeline with the capstone’s operations dropped in. 100,000 × 64 × 4 B ≈ 25.6 MB in; 1000 × 10 × 8 B (int64 indices) = 80 KB out.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -659,38 +849,26 @@ Disk (result image) or display</code></pre>
           display:block!important;
       }</style></aside>
 </section>
-<section id="the-capstone-pipeline-end-to-end" class="slide level2">
-<h2>The Capstone Pipeline, End to End</h2>
-<p>[DIAGRAM] — A flowchart mirroring Nov 30’s image-processing pipeline shape. Top box: “Q_mat (1000×64) and D_mat (100,000×64) — host NumPy arrays.” Arrow down, labeled “cuda.to_device() (CK-13) or cp.asarray() (CK-14) — Module 2 / Module 6,” into a box labeled “[GPU] sim = Q @ D.T — shape (1000, 100,000)” with a sub-label “CK-13: naive Numba kernel · CK-14: tiled Numba kernel.” Arrow down into a second GPU-side box labeled “[GPU] top_k = cp.argpartition(-sim, K, axis=1)[:, :K] — CuPy.” Arrow down, labeled “cp.asnumpy() / copy_to_host(),” into a final box labeled “Top-K recommendations per query — back on the host.”</p>
+<section class="slide level2">
+
 <ul>
-<li>Every box and arrow in this diagram is something you can already label from this semester — this is Nov 30’s “load → transfer → process → transfer → save” pipeline shape, with the capstone’s specific operations dropped in</li>
-<li>CK-13 does the middle box with a hand-written naive kernel; CK-14 replaces it with the tiled kernel from Module 4, and both use CuPy for the top-K step (Module 6)</li>
+<li class="fragment">It’s Part 1’s <em>in → compute → out</em> shape, with the capstone’s operations dropped in</li>
+<li class="fragment"><em>CK-13</em> fills the orange box with a <em>naive</em> kernel; <em>CK-14</em> replaces it with a <em>tiled</em> one (Module 4), and adds the <em>CuPy top-K</em> step (Module 6)</li>
+<li class="fragment">Data in: <em>~26 MB</em>. Data out: <em>~80 KB</em>. The <em>400 MB</em> similarity matrix in the middle is the thing to <em>keep on the GPU</em></li>
 </ul>
-<aside class="notes">
-<p>~2 min. Have a team try to label this diagram from memory before revealing the code labels — if they can, they understand the pipeline structure, which is most of what CK-13 Part A/Part C actually test.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
 </section>
-<section id="ck-13-milestone-1-due-dec-1-25-pts" class="slide level2">
-<h2>CK-13: Milestone 1 (Due Dec 1, 25 pts)</h2>
-<p><strong>Goal</strong>: a working, correct GPU k-NN pipeline</p>
+<section id="ck-13-milestone-1-25-pts" class="slide level2">
+<h2>CK-13: Milestone 1 (25 pts)</h2>
+<p><strong>Goal</strong>: a <em>working, correct</em> GPU k-NN pipeline. Correctness is the bar, <em>not speed</em>.</p>
 <ul>
-<li>Part A (7 pts): Conceptual questions — what do dot products measure? Why is this a GPU problem?</li>
-<li>Part B (9 pts): Baseline NumPy implementation (<code>@</code>, <code>np.argsort</code>)</li>
-<li>Part C (9 pts): Naive 2D CUDA kernel with 3 fill-in-the-blank gaps</li>
+<li class="fragment"><strong>Part A</strong> (7 pts): explain <em>in your own words</em>: what does a dot product measure? Why is this a GPU problem?</li>
+<li class="fragment"><strong>Part B</strong> (9 pts): <em>NumPy baseline</em>: <code>@</code> for the similarities, <code>np.argsort</code> for the top-K</li>
+<li class="fragment"><strong>Part C</strong> (9 pts): <em>naive 2D kernel</em>, one thread per (query, item) pair, <em>3 gaps</em>; then a correctness check against Part B</li>
 </ul>
-<p><strong>Deliverable</strong>: correct top-K results vs.&nbsp;NumPy baseline</p>
+<div class="fragment">
+<p>The naive kernel is <em>often slower than NumPy</em>. That’s expected, and it’s what CK-14 fixes.</p>
 <aside class="notes">
-<p>~2 min. CK-13 is the “it works” milestone — correctness is the bar, not speed. Students who finish CK-13 have a functioning GPU recommendation engine, even if it’s slow. CK-14 is entirely about making it fast and understanding why.</p>
+<p>~2 min. Graders are told not to penalize a slow naive kernel. Students who finish CK-13 have a functioning GPU recommendation engine, even if it’s slow.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -702,22 +880,28 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="ck-13-part-c-the-kernel" class="slide level2">
 <h2>CK-13 Part C: The Kernel</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a></a><span class="at">@cuda.jit</span></span>
-<span id="cb8-2"><a></a><span class="kw">def</span> sim_naive(Q, D, sim):</span>
-<span id="cb8-3"><a></a>    row, col <span class="op">=</span> cuda.grid(<span class="dv">2</span>)</span>
-<span id="cb8-4"><a></a>    <span class="cf">if</span> ___GAP_1___:                      <span class="co"># bounds guard</span></span>
-<span id="cb8-5"><a></a>        acc <span class="op">=</span> numba.float32(<span class="fl">0.0</span>)</span>
-<span id="cb8-6"><a></a>        <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(___GAP_2___):     <span class="co"># inner loop over D</span></span>
-<span id="cb8-7"><a></a>            acc <span class="op">+=</span> Q[row, k] <span class="op">*</span> D[col, k]</span>
-<span id="cb8-8"><a></a>        sim[___GAP_3___] <span class="op">=</span> acc           <span class="co"># write result</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a></a><span class="at">@cuda.jit</span></span>
+<span id="cb11-2"><a></a><span class="kw">def</span> naive_similarity(Q, D, sim, n_q, n_db, d):</span>
+<span id="cb11-3"><a></a>    row, col <span class="op">=</span> cuda.grid(<span class="dv">2</span>)   <span class="co"># row = query index, col = db index</span></span>
+<span id="cb11-4"><a></a></span>
+<span id="cb11-5"><a></a>    <span class="co"># Gap 1 — bounds guard: only proceed if row &lt; n_q AND col &lt; n_db</span></span>
+<span id="cb11-6"><a></a></span>
+<span id="cb11-7"><a></a>        acc <span class="op">=</span> numba.float32(<span class="fl">0.0</span>)</span>
+<span id="cb11-8"><a></a>        <span class="co"># Gap 2 — loop over the d embedding dimensions,</span></span>
+<span id="cb11-9"><a></a>        <span class="co">#         accumulating Q[row, k] * D[col, k] into acc</span></span>
+<span id="cb11-10"><a></a></span>
+<span id="cb11-11"><a></a>        <span class="co"># Gap 3 — write the result to sim[row, col]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>This is a direct application of Module 2’s 2D-kernel pattern — <code>cuda.grid(2)</code>, a bounds guard, an inner accumulation loop — with the specific similarity computation from the slide above filled in</li>
+<li class="fragment">Module 2’s <em>2D-kernel pattern</em>: <code>cuda.grid(2)</code>, a <em>bounds guard</em>, an <em>accumulation loop</em></li>
+<li class="fragment">Watch the names: <code>d</code> is the <em>embedding size (64)</em>; <code>n_db</code> is the <em>database size (100,000)</em></li>
+<li class="fragment">Accumulate in a <em>local</em> <code>acc</code>; <em>don’t read</em> <code>sim</code> inside the loop</li>
 </ul>
 <aside class="notes">
-<p>~2 min. Gap 1: <code>row &lt; Q.shape[0] and col &lt; D.shape[0]</code>. Gap 2: <code>Q.shape[1]</code> (the embedding dimension, 64). Gap 3: <code>row, col</code>. Students fill these in, launch the kernel, and verify against their own NumPy baseline from Part B — the same self-verification habit from every checkpoint this semester.</p>
+<p>~2 min. Answers (instructor only): Gap 1 <code>if row &lt; n_q and col &lt; n_db:</code>; Gap 2 <code>for k in range(d): acc += Q[row, k] * D[col, k]</code>; Gap 3 <code>sim[row, col] = acc</code>. The most common mistakes from the checkpoint’s own notes: forgetting the guard, confusing d with n_db, and swapping row/col (row = query, col = database item).</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -730,20 +914,20 @@ Disk (result image) or display</code></pre>
           display:block!important;
       }</style></aside>
 </section>
-<section id="ck-14-milestone-2-due-finals-week-50-pts" class="slide level2">
-<h2>CK-14: Milestone 2 (Due Finals Week, 50 pts)</h2>
-<p><strong>Goal</strong>: an optimized, characterized, and reflected-upon pipeline</p>
+<section id="ck-14-milestone-2-50-pts" class="slide level2">
+<h2>CK-14: Milestone 2 (50 pts)</h2>
+<p><strong>Goal</strong>: an <em>optimized, measured,</em> and <em>reflected-upon</em> pipeline</p>
 <ul>
-<li>Part A (14 pts): Tiled similarity kernel (3 gaps: shared arrays, two syncs)</li>
-<li>Part B (6 pts): CuPy <code>argpartition</code> top-K</li>
-<li>Part C (8 pts): Correctness verification</li>
-<li>Part D (8 pts): Speedup table across query counts</li>
-<li>Part E (6 pts): TILE sweep {8, 16, 32} + written analysis</li>
-<li>Part F (6 pts): One additional optimization (negative result + explanation = full credit)</li>
-<li>Part G (6 pts): Individual written reflection per team member</li>
+<li class="fragment"><strong>Part A</strong> (14 pts): <em>tiled</em> similarity kernel (<em>4 gaps</em>: two shared arrays, two <code>syncthreads()</code>)</li>
+<li class="fragment"><strong>Part B</strong> (6 pts): CuPy <code>argpartition</code> <em>top-K</em> (<em>1 gap</em>)</li>
+<li class="fragment"><strong>Part C</strong> (8 pts): <em>correctness</em> check against NumPy</li>
+<li class="fragment"><strong>Part D</strong> (8 pts): <em>speedup table</em> across four query counts</li>
+<li class="fragment"><strong>Part E</strong> (6 pts): <em>TILE sweep</em> {8, 16, 32} + written analysis</li>
+<li class="fragment"><strong>Part F</strong> (6 pts): <em>one more optimization</em>, measured and explained</li>
+<li class="fragment"><strong>Part G</strong> (6 pts): <em>individual</em> written reflection, per team member</li>
 </ul>
 <aside class="notes">
-<p>~2 min. CK-14 is where students move from “it works” to “I understand why it works and what its limits are.” Part G ensures both partners engage individually even on a joint submission — more on this on the Team Structure slide.</p>
+<p>~2 min. CK-14 is where students move from “it works” to “I understand why it works and what its limits are.” Part G is individual even on a joint submission (Team Structure slide).</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -756,33 +940,26 @@ Disk (result image) or display</code></pre>
           display:block!important;
       }</style></aside>
 </section>
-<section id="ck-14-part-a-the-tiled-kernel" class="slide level2">
-<h2>CK-14 Part A: The Tiled Kernel</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a></a>TILE <span class="op">=</span> <span class="dv">16</span></span>
-<span id="cb9-2"><a></a></span>
-<span id="cb9-3"><a></a><span class="at">@cuda.jit</span></span>
-<span id="cb9-4"><a></a><span class="kw">def</span> sim_tiled(Q, D, sim):</span>
-<span id="cb9-5"><a></a>    tile_Q <span class="op">=</span> ___GAP_1a___    <span class="co"># shared array (TILE, TILE), float32</span></span>
-<span id="cb9-6"><a></a>    tile_D <span class="op">=</span> ___GAP_1b___    <span class="co"># shared array (TILE, TILE), float32</span></span>
-<span id="cb9-7"><a></a></span>
-<span id="cb9-8"><a></a>    row <span class="op">=</span> cuda.blockIdx.x <span class="op">*</span> TILE <span class="op">+</span> cuda.threadIdx.x</span>
-<span id="cb9-9"><a></a>    col <span class="op">=</span> cuda.blockIdx.y <span class="op">*</span> TILE <span class="op">+</span> cuda.threadIdx.y</span>
-<span id="cb9-10"><a></a>    tx, ty <span class="op">=</span> cuda.threadIdx.x, cuda.threadIdx.y</span>
-<span id="cb9-11"><a></a>    acc <span class="op">=</span> numba.float32(<span class="fl">0.0</span>)</span>
-<span id="cb9-12"><a></a></span>
-<span id="cb9-13"><a></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>((Q.shape[<span class="dv">1</span>] <span class="op">+</span> TILE <span class="op">-</span> <span class="dv">1</span>) <span class="op">//</span> TILE):</span>
-<span id="cb9-14"><a></a>        <span class="co"># Load tiles ...</span></span>
-<span id="cb9-15"><a></a>        ___GAP_2___      <span class="co"># syncthreads after loading</span></span>
-<span id="cb9-16"><a></a>        <span class="co"># Compute partial dot product ...</span></span>
-<span id="cb9-17"><a></a>        ___GAP_3___      <span class="co"># syncthreads before next tile</span></span>
-<span id="cb9-18"><a></a></span>
-<span id="cb9-19"><a></a>    <span class="cf">if</span> row <span class="op">&lt;</span> sim.shape[<span class="dv">0</span>] <span class="kw">and</span> col <span class="op">&lt;</span> sim.shape[<span class="dv">1</span>]:</span>
-<span id="cb9-20"><a></a>        sim[row, col] <span class="op">=</span> acc</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="ck-14-part-a-the-tiled-kernel-setup" class="slide level2">
+<h2>CK-14 Part A: The Tiled Kernel (Setup)</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a></a><span class="at">@cuda.jit</span></span>
+<span id="cb12-2"><a></a><span class="kw">def</span> tiled_similarity(Q, D, sim, n_q, n_db, d):</span>
+<span id="cb12-3"><a></a>    row <span class="op">=</span> cuda.blockIdx.x <span class="op">*</span> cuda.blockDim.x <span class="op">+</span> cuda.threadIdx.x   <span class="co"># query</span></span>
+<span id="cb12-4"><a></a>    col <span class="op">=</span> cuda.blockIdx.y <span class="op">*</span> cuda.blockDim.y <span class="op">+</span> cuda.threadIdx.y   <span class="co"># db item</span></span>
+<span id="cb12-5"><a></a>    tx  <span class="op">=</span> cuda.threadIdx.x</span>
+<span id="cb12-6"><a></a>    ty  <span class="op">=</span> cuda.threadIdx.y</span>
+<span id="cb12-7"><a></a></span>
+<span id="cb12-8"><a></a>    tile_Q <span class="op">=</span> <span class="co"># Gap 1a — a (TILE, TILE) float32 shared array</span></span>
+<span id="cb12-9"><a></a>    tile_D <span class="op">=</span> <span class="co"># Gap 1b — a (TILE, TILE) float32 shared array</span></span>
+<span id="cb12-10"><a></a></span>
+<span id="cb12-11"><a></a>    acc <span class="op">=</span> numba.float32(<span class="fl">0.0</span>)</span>
+<span id="cb12-12"><a></a>    ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>This is Module 4’s tiled-matmul kernel (Oct 28), with the accumulation swapped from a full matrix multiply to the similarity computation above — same shared-memory declarations, same two-<code>syncthreads()</code> structure</li>
+<li class="fragment">Same <em>shared-memory declarations</em> as Module 4’s tiled matmul (CK-09)</li>
+<li class="fragment"><em>TILE × TILE</em> threads per block; each thread still owns <em>one</em> <code>sim[row, col]</code></li>
 </ul>
 <aside class="notes">
-<p>~2 min. Gap 1a/1b: <code>cuda.shared.array((TILE, TILE), numba.float32)</code>. Gap 2: <code>cuda.syncthreads()</code>. Gap 3: <code>cuda.syncthreads()</code>. Students who worked through Module 4 thoroughly will recognize this immediately — if a team is stuck here, point them back to Module 4’s “Why Two syncthreads()?” slide before re-explaining from scratch.</p>
+<p>~1 min. Gap 1a/1b: cuda.shared.array((TILE, TILE), numba.float32). If a team is stuck, point them to Module 4’s “Tiled Kernel: Setup” slide before re-explaining.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -794,17 +971,80 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</section>
+<section id="ck-14-part-a-the-tile-loop" class="slide level2">
+<h2>CK-14 Part A: The Tile Loop</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a></a>    n_tiles <span class="op">=</span> (d <span class="op">+</span> TILE <span class="op">-</span> <span class="dv">1</span>) <span class="op">//</span> TILE</span>
+<span id="cb13-2"><a></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(n_tiles):</span>
+<span id="cb13-3"><a></a>        q_col <span class="op">=</span> t <span class="op">*</span> TILE <span class="op">+</span> ty</span>
+<span id="cb13-4"><a></a>        d_col <span class="op">=</span> t <span class="op">*</span> TILE <span class="op">+</span> tx</span>
+<span id="cb13-5"><a></a>        tile_Q[tx, ty] <span class="op">=</span> Q[row, q_col] <span class="cf">if</span> (row <span class="op">&lt;</span> n_q  <span class="kw">and</span> q_col <span class="op">&lt;</span> d) <span class="cf">else</span> numba.float32(<span class="fl">0.0</span>)</span>
+<span id="cb13-6"><a></a>        tile_D[ty, tx] <span class="op">=</span> D[col, d_col] <span class="cf">if</span> (col <span class="op">&lt;</span> n_db <span class="kw">and</span> d_col <span class="op">&lt;</span> d) <span class="cf">else</span> numba.float32(<span class="fl">0.0</span>)</span>
+<span id="cb13-7"><a></a></span>
+<span id="cb13-8"><a></a>        <span class="co"># Gap 2 — barrier: everyone finishes loading before anyone reads</span></span>
+<span id="cb13-9"><a></a></span>
+<span id="cb13-10"><a></a>        <span class="cf">for</span> k_ <span class="kw">in</span> <span class="bu">range</span>(TILE):</span>
+<span id="cb13-11"><a></a>            acc <span class="op">+=</span> tile_Q[tx, k_] <span class="op">*</span> tile_D[ty, k_]</span>
+<span id="cb13-12"><a></a></span>
+<span id="cb13-13"><a></a>        <span class="co"># Gap 3 — barrier: everyone finishes reading before the next load</span></span>
+<span id="cb13-14"><a></a></span>
+<span id="cb13-15"><a></a>    <span class="cf">if</span> row <span class="op">&lt;</span> n_q <span class="kw">and</span> col <span class="op">&lt;</span> n_db:</span>
+<span id="cb13-16"><a></a>        sim[row, col] <span class="op">=</span> acc</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment">The <em>two-barrier structure</em> from Module 4: <em>load → sync → compute → sync</em></li>
+<li class="fragment">Out-of-range loads write <em>0.0</em>, so they add nothing to the dot product</li>
+</ul>
+<aside class="notes">
+<p>~2 min. Gap 2 and Gap 3 are both cuda.syncthreads(). The classic bug is omitting Gap 3: a fast thread starts loading the next tile while a slow one is still reading this one. Point stuck teams at Module 4’s “Why Two syncthreads()?” slide.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="ck-14-part-b-top-k-and-a-hidden-round-trip" class="slide level2">
+<h2>CK-14 Part B: Top-K, and a Hidden Round Trip</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a></a>sim_cp    <span class="op">=</span> cp.asarray(sim_tiled)    <span class="co"># starter code: sim_tiled is the HOST copy</span></span>
+<span id="cb14-2"><a></a>top_k_gpu <span class="op">=</span> <span class="co"># Gap 4 — cp.argpartition on -sim_cp, first K columns</span></span>
+<span id="cb14-3"><a></a>top_k_host <span class="op">=</span> cp.asnumpy(top_k_gpu)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
+<ul>
+<li class="fragment"><code>sim_tiled</code> came from <code>d_sim.copy_to_host()</code> in Part A, so the starter sends the <em>400 MB</em> matrix <em>to the host and back</em>: Part 1’s anti-pattern</li>
+<li class="fragment"><code>cp.asarray(d_sim)</code> wraps the GPU array <em>directly, with no copy</em> (Module 6’s zero-copy interop)</li>
+<li class="fragment">Making that change and <em>timing both versions</em> is a perfectly good <em>Part F</em> optimization</li>
+</ul>
+<aside class="notes">
+<p>~2 min. Gap 4: cp.argpartition(-sim_cp, K, axis=1)[:, :K]. The starter routes through the host so Part C can compare sim_tiled to NumPy; fixing it for the pipeline still makes a clean, measurable Part F story (800 MB over PCIe at ~16 GB/s ≈ 50 ms).</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
 </section>
 <section id="team-structure" class="slide level2">
 <h2>Team Structure</h2>
 <ul>
-<li>Teams of 2 (one trio if enrollment is odd — see the Trio Variant below)</li>
-<li>Both partners submit the same notebook, with both names in the header cell</li>
-<li><strong>Part G is graded individually within the joint submission</strong> — each partner writes their own labeled reflection cell</li>
-<li>One partner writing both reflections and swapping names is an academic integrity violation, not a shortcut — graders read for voice and content differences between the two reflections specifically</li>
+<li class="fragment"><em>Teams of 2</em>, self-selected (one <em>trio</em> if enrollment is odd: next slide)</li>
+<li class="fragment">One notebook per team, with <em>every name</em> in the header cell</li>
+<li class="fragment"><strong>Part G is graded individually</strong>: each partner writes their <em>own labeled reflection cell</em> (3 pts each)</li>
 </ul>
+<div class="fragment">
+<p>One partner writing both reflections is an <em>academic integrity violation</em>, not a shortcut. Graders read the reflections for <em>differences in voice and content</em>.</p>
 <aside class="notes">
-<p>~2 min. Say the academic-integrity point plainly and once, not as a threat — most violations of this kind come from teams not realizing it’s individually graded at all, not from bad intent. Stating it clearly here prevents that.</p>
+<p>~2 min. Say the integrity point plainly and once, not as a threat: most violations of this kind come from teams not realizing the reflection is individually graded at all.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -816,15 +1056,21 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="the-trio-variant" class="slide level2">
 <h2>The Trio Variant</h2>
-<p>If your team has three members: - Database size: 250,000 items (vs.&nbsp;100,000 for pairs) - K: 20 nearest neighbors (vs.&nbsp;10 for pairs) - Otherwise: identical structure and point values</p>
+<p>If your team has three members:</p>
 <ul>
-<li>The larger problem is a genuine (if slight) advantage, not a penalty: more data means the GPU’s fixed launch overhead is amortized over more useful work, so speedups tend to be more dramatic and easier to characterize in Part D and E</li>
+<li class="fragment">Database: <em>250,000 items</em> (vs.&nbsp;100,000)</li>
+<li class="fragment">K: <em>20</em> nearest neighbors (vs.&nbsp;10)</li>
+<li class="fragment">Part G: <em>three</em> individual reflection cells</li>
+<li class="fragment">Otherwise <em>identical</em> structure and point values</li>
 </ul>
+<div class="fragment">
+<p>The larger problem is an <em>advantage</em>, not a penalty: more work <em>amortizes the GPU’s fixed overhead</em>, so speedups are <em>bigger and easier to measure</em> in Parts D and E.</p>
 <aside class="notes">
-<p>~1 min. Worth saying explicitly for any trio team that might otherwise feel like they drew the short straw — the scaling actually works in their favor for the speedup-measurement parts of CK-14.</p>
+<p>~1 min. Say this explicitly for any trio that thinks it drew the short straw.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -836,6 +1082,7 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="grading-philosophy" class="slide level2">
 <h2>Grading Philosophy</h2>
@@ -861,22 +1108,23 @@ Disk (result image) or display</code></pre>
 <tr class="even">
 <td>Key bar</td>
 <td>Correctness</td>
-<td>Correctness + characterization</td>
+<td>Correctness + measurement + explanation</td>
 </tr>
 <tr class="odd">
-<td>Partial credit</td>
-<td>Yes, per part</td>
-<td>Yes, per part</td>
+<td>Graded by</td>
+<td>Rubric, per part</td>
+<td>Rubric, per part</td>
 </tr>
 <tr class="even">
 <td>Negative results</td>
-<td>Not applicable</td>
-<td>Full credit in Part F, with good explanation</td>
+<td>—</td>
+<td>Full credit in Part F, with a good explanation</td>
 </tr>
 </tbody>
 </table>
+<p>Late submissions lose <em>5 pts per day</em>; extensions need <em>prior approval</em>.</p>
 <aside class="notes">
-<p>~1 min. Point at the last row specifically before moving to the next slide — it’s the one line in this table students tend to disbelieve until they see the worked example.</p>
+<p>~1 min. Point at the last row before moving on: students tend to disbelieve it until they see the next slide.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -891,17 +1139,18 @@ Disk (result image) or display</code></pre>
 </section>
 <section id="part-f-the-optimization-challenge" class="slide level2">
 <h2>Part F: The Optimization Challenge</h2>
-<p>You must try <strong>one optimization</strong> beyond the tiled kernel:</p>
+<p>Try <strong>one</strong> concrete change beyond the tiled kernel, and <em>measure it</em>. Options from the notebook:</p>
 <ul>
-<li>Loop unrolling</li>
-<li>Vectorized loads</li>
-<li>Double buffering</li>
-<li>Changing TILE size (if not already covered in Part E)</li>
-<li>Something from the literature</li>
+<li class="fragment">Use the <em>best TILE from Part E</em>, and <em>explain why</em> it wins</li>
+<li class="fragment"><em>Overlap</em> the CuPy top-K step with CPU work using <em>CUDA streams</em></li>
+<li class="fragment"><em>Unroll</em> the inner accumulation loop by hand</li>
+<li class="fragment"><em>Skip the host round trip</em>: <code>cp.asarray(d_sim)</code> instead of the host copy</li>
+<li class="fragment">Or propose your own</li>
 </ul>
-<p><strong>A negative result with good analysis earns full credit.</strong> For example: <em>“I tried unrolling the inner loop and it was 3% slower because the compiler already applies this optimization automatically”</em> — with timing evidence — is full credit. <em>“I tried it and it didn’t work”</em> with no data is not.</p>
+<div class="fragment">
+<p><strong>A negative result with good analysis earns full credit.</strong> <em>“I unrolled the inner loop and it was 3% slower; here are the timings, and here’s why I think the compiler was already doing it”</em> is full credit. <em>“I tried it and it didn’t work”</em>, with no data, is not.</p>
 <aside class="notes">
-<p>~3 min. The point of Part F is not to find a magic speedup — it’s demonstrating that you understand <em>why</em> an optimization does or doesn’t help. A student who tries something and explains the result thoughtfully has learned more than one who stumbles onto a 10% gain with no understanding of why. Say this explicitly; it’s the single most reassuring thing you can tell an anxious team here.</p>
+<p>~3 min. The point of Part F is showing you understand why an optimization does or doesn’t help. Say this explicitly; it’s the most reassuring thing you can tell an anxious team. A bare “I changed TILE” with no explanation is the most common weak Part F.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -913,36 +1162,30 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="the-bigger-picture" class="slide level2">
 <h2>The Bigger Picture</h2>
-<p>The capstone is a simplified version of: - Spotify’s audio embedding search - Netflix’s collaborative filtering inference - Amazon’s “customers who bought” engine - Any vector database retrieval system</p>
-<p>The gap between your 100K-item capstone and a billion-item production system is: - Approximate nearest neighbor algorithms (FAISS, ScaNN) instead of exact search - Distributed GPU clusters instead of one GPU - Model freshness and serving infrastructure - <strong>Not a different algorithm</strong> — the dot-product-and-top-K core is identical</p>
-<aside class="notes">
-<p>~2 min. EL-04 (already completed, due Nov 1) covered this gap via the Spotify and Netflix readings — this slide is the payoff of that reading, made concrete now that students have implemented the algorithm themselves.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="energy-and-ethics-el-05-already-assigned" class="slide level2">
-<h2>Energy and Ethics (EL-05, Already Assigned)</h2>
-<p>Recall EL-05 (due Nov 22 — before this module even started):</p>
+<p>The capstone is a simplified version of:</p>
 <ul>
-<li>Strubell et al.&nbsp;(2019): training one large NLP model ≈ CO₂ of five trans-American flights</li>
-<li>A recent news article on AI data-center energy demand</li>
-<li>Prompt 3 asked: <em>would you take a job at a company running a recommendation engine at a scale that consumes as much electricity as a small town?</em></li>
+<li class="fragment"><em>Spotify’s</em> audio-embedding search</li>
+<li class="fragment"><em>Netflix’s</em> recommendation inference</li>
+<li class="fragment"><em>Amazon’s</em> “customers who bought this” engine</li>
+<li class="fragment">Every <em>vector database</em> retrieval system</li>
 </ul>
-<p><strong>Speed and scale are not ethically neutral.</strong> By the time you submit CK-14, this framing should be in the back of your mind — the ethical dimension is not separate from the technical work, it’s the same work seen from a different angle.</p>
+</section>
+<section class="slide level2">
+
+<p>The gap between your 100K-item capstone and a billion-item production system:</p>
+<ul>
+<li class="fragment"><em>Approximate</em> nearest-neighbor search (FAISS, ScaNN) instead of exact search</li>
+<li class="fragment"><em>Clusters</em> of GPUs instead of one</li>
+<li class="fragment"><em>Serving infrastructure</em> and keeping embeddings fresh</li>
+</ul>
+<div class="fragment">
+<p><strong>Not a different idea</strong>: the <em>dot-product-and-top-K</em> core is the same.</p>
 <aside class="notes">
-<p>~2 min. EL-05 was deliberately assigned early (Nov 22) rather than clustered near CK-14’s finals-week deadline, specifically so this framing has time to sit with students throughout the whole build, not just as a last-minute add-on.</p>
+<p>~2 min. This is the payoff of EL-04’s Spotify and Netflix readings, now concrete because students have implemented the algorithm themselves.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -954,49 +1197,69 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
-<section id="key-dates" class="slide level2">
-<h2>Key Dates</h2>
+<section id="energy-and-ethics-el-05" class="slide level2">
+<h2>Energy and Ethics (EL-05)</h2>
+<p>EL-05 asked you to read:</p>
+<ul>
+<li class="fragment"><em>Strubell et al.&nbsp;(2019)</em>: training one large NLP model, including its architecture search, emitted about as much CO₂ as <em>five cars over their whole lifetimes</em>, fuel included</li>
+<li class="fragment">A recent news article on <em>AI data-center energy demand</em></li>
+<li class="fragment">And it asked: <em>would you take a job at a company whose recommendation engine uses as much electricity as a small town?</em></li>
+</ul>
+<div class="fragment">
+<p><strong>Speed and scale are not ethically neutral.</strong> Keep this in mind while you build CK-14: the ethical side isn’t separate from the technical work. It’s the same work, seen from a different angle.</p>
+<aside class="notes">
+<p>~2 min. The paper’s headline number (~626,000 lbs CO₂ for a Transformer trained with neural architecture search) is compared to ~126,000 lbs for an average car’s lifetime. EL-05’s own prompt text says “five trans-American flights”, which is not the paper’s comparison; correct it if a student quotes it.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="milestones-at-a-glance" class="slide level2">
+<h2>Milestones at a Glance</h2>
 <table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>Date</th>
-<th>Event</th>
+<th>Milestone</th>
+<th>What “done” means</th>
+<th>Points</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>EL-04 (Nov 1)</td>
-<td>Recommendation-at-scale reading — already due</td>
+<td><strong>CK-13</strong></td>
+<td>NumPy baseline + naive GPU kernel, <em>correct</em></td>
+<td>25</td>
 </tr>
 <tr class="even">
-<td>EL-05 (Nov 22)</td>
-<td>Energy and ethics reading — already due</td>
+<td><strong>CK-14</strong></td>
+<td>Tiled kernel + CuPy top-K, <em>measured, optimized, reflected on</em></td>
+<td>50</td>
 </tr>
 <tr class="odd">
-<td>Nov 23</td>
-<td>Capstone spec distributed; teams declared</td>
-</tr>
-<tr class="even">
-<td>Dec 1</td>
-<td><strong>CK-13 due</strong> — Milestone 1: working pipeline</td>
-</tr>
-<tr class="odd">
-<td>Dec 4 (today)</td>
-<td>Capstone Lab 1 — in-class work session</td>
-</tr>
-<tr class="even">
-<td>Dec 11</td>
-<td>Capstone Lab 2 — in-class demo day</td>
-</tr>
-<tr class="odd">
-<td>Finals week</td>
-<td><strong>CK-14 due</strong> — Milestone 2: optimized pipeline</td>
+<td><strong>Capstone total</strong></td>
+<td></td>
+<td><strong>75</strong></td>
 </tr>
 </tbody>
 </table>
+<p>Deadlines are on <em>Blackboard</em>.</p>
 <aside class="notes">
-<p>~1 min. Fill in the exact finals-week date from the registrar calendar once available. The ~3-week gap between CK-13 (Dec 1) and CK-14 (finals week) is intentional — enough time to make meaningful optimizations with a working pipeline already in hand. Dec 4 and Dec 11 are in-class work/demo days connected to the milestones, not the deadlines themselves (see schedule.md’s own note on this).</p>
+<p>~1 min. Point students to Blackboard for the current deadlines rather than quoting dates in class.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1009,16 +1272,16 @@ Disk (result image) or display</code></pre>
           display:block!important;
       }</style></aside>
 </section>
-<section id="what-to-do-right-now" class="slide level2">
+<section id="what-to-do-right-now" class="slide level2 scrollable">
 <h2>What to Do Right Now</h2>
 <ol type="1">
-<li>If you don’t already have a team, form one before you leave today</li>
-<li>Make sure your Colab GPU runtime is working — teams lose real time to Colab access issues every semester; resolve this now, not at 11pm the night before something is due</li>
-<li>Run the CK-13 setup cell: does <code>D_mat</code> have shape <code>(100_000, 64)</code>?</li>
-<li>Start Part A’s conceptual questions together, out loud, before splitting up the coding work</li>
+<li class="fragment">No team yet? <em>Form one</em> before you leave</li>
+<li class="fragment">Get your <em>Colab GPU runtime</em> working. Teams lose real time to Colab access problems every semester; fix it <em>now</em>, not at 11 pm before a deadline</li>
+<li class="fragment">Run the <em>CK-13 setup cell</em>: does <code>D_mat</code> have shape <code>(100000, 64)</code>?</li>
+<li class="fragment">Do <em>Part A’s questions together, out loud</em>, before splitting up the coding</li>
 </ol>
 <aside class="notes">
-<p>~2 min. This is the actionable close of the spec walkthrough — leave real class time after this slide for teams to actually do these four things, not just hear about them.</p>
+<p>~2 min. The actionable close of the walkthrough: leave real class time after this slide for teams to actually do these four things.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1030,23 +1293,20 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</section>
-<section class="slide level2">
-
 </section></section>
 <section>
-<section id="session-4-dec-7-gpu-computing-in-industry" class="title-slide slide level1 center">
-<h1>Session 4 · Dec 7 · GPU Computing in Industry</h1>
+<section id="part-4-gpu-computing-in-industry" class="title-slide slide level1 center">
+<h1>Part 4 · GPU Computing in Industry</h1>
 
 </section>
-<section id="todays-plan-3" class="slide level2">
-<h2>Today’s Plan</h2>
+<section id="plan-3" class="slide level2">
+<h2>Plan</h2>
 <ul>
-<li>Four brief case studies: how GPU computing shows up in ML training, rendering, genomics, and finance</li>
-<li>What each one has in common with something you’ve already built this semester</li>
+<li class="fragment">Four short case studies: <em>ML training</em>, <em>rendering</em>, <em>genomics</em>, <em>finance</em></li>
+<li class="fragment">For each: what it has <em>in common with something you’ve already built</em></li>
 </ul>
 <aside class="notes">
-<p>~1 min. Full 50-min session, no quiz. Keep each case study brisk (roughly 8-10 min) — the goal is breadth and recognition, not depth in any one field.</p>
+<p>~1 min. Keep each case study brisk (8–10 min): the goal is breadth and recognition, not depth in any one field.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1062,12 +1322,16 @@ Disk (result image) or display</code></pre>
 <section id="case-study-ml-training" class="slide level2">
 <h2>Case Study: ML Training</h2>
 <ul>
-<li>Training a large model means repeatedly running the forward pass (Dec 2’s territory) <em>and</em> computing gradients (autograd, briefly introduced Module 6) across enormous datasets, for many GPUs, for days or weeks</li>
-<li>The core operation, repeated billions of times, is still the matrix multiply — Module 6’s <code>@</code>/cuBLAS, at a scale where even small per-operation inefficiencies compound into real time and cost</li>
-<li>Multi-GPU training adds a new problem this course hasn’t covered: GPUs must periodically synchronize their results with each other over a network — a much slower and more complex version of Module 2’s host↔︎device transfer, now between multiple devices instead of one</li>
+<li class="fragment">Training repeats the <em>forward pass</em> (Part 2), plus the <em>backward pass</em> that computes gradients (Module 6’s <em>autograd</em> and backprop), over huge datasets, for <em>days or weeks</em></li>
+<li class="fragment">The core operation is still the <em>matrix multiply</em>: at this scale, small per-operation inefficiencies become <em>real time and money</em></li>
+</ul>
+<div class="fragment">
+<ul>
+<li class="fragment">With many GPUs, each one trains on <em>different data</em>, then they <em>combine their gradients</em> every step</li>
+<li class="fragment">That combine is an <strong>all-reduce</strong>: Module 5’s <em>reduction</em>, but <em>across GPUs</em> over a network link, which is far slower than on-chip memory (Module 2’s PCIe problem, <em>multiplied</em>)</li>
 </ul>
 <aside class="notes">
-<p>~2 min. This connects directly to Module 1’s “a single training run can use thousands of GPUs for weeks” slide and Dec 2’s LLM content — training is the other half of that picture, generation (inference) being the half already covered.</p>
+<p>~2 min. Connects to Module 1’s “a single training run can use thousands of GPUs for weeks” slide, and to Part 2: inference was one half of the picture, training is the other.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1079,16 +1343,21 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="case-study-rendering" class="slide level2">
 <h2>Case Study: Rendering</h2>
 <ul>
-<li>Real-time ray tracing and path tracing (how modern game and film rendering works) is fundamentally a massively parallel, per-pixel or per-ray computation — the same “one thread, one independent unit of work” shape from Module 2, applied to light rays instead of array elements</li>
-<li>Rendering workloads are often extremely divergent (Module 2’s Sep 30 content): different rays can bounce very different numbers of times before terminating, meaning different threads in the same warp frequently disagree on how much work remains</li>
-<li>This is precisely why divergence-handling (predication, the cost of mismatched branches) matters so much in graphics-focused GPU work — it’s not just an exam topic, it’s the daily reality of writing a renderer</li>
+<li class="fragment"><em>Ray tracing</em> (modern film and game rendering) is <em>one thread per pixel or per ray</em>: Module 2’s “one thread, one independent unit of work”, applied to light</li>
+<li class="fragment">Rendering is <em>highly divergent</em> (Module 2): rays bounce <em>different numbers of times</em>, so threads in one <em>warp</em> constantly disagree about how much work is left</li>
+</ul>
+<div class="fragment">
+<ul>
+<li class="fragment">That’s why <em>divergence</em> matters so much in graphics work: it’s the <em>daily reality</em> of writing a renderer, not just an exam topic</li>
+<li class="fragment">Modern GPUs even add <em>dedicated ray-tracing hardware</em> alongside the cores you programmed this semester</li>
 </ul>
 <aside class="notes">
-<p>~2 min. Good moment to note that this course’s CUDA-focused, compute-only framing deliberately skipped graphics-specific GPU features (rasterization, texture units) — rendering workloads use the same underlying hardware and many of the same programming concepts, just with a different problem shape and additional graphics-specific hardware in play.</p>
+<p>~2 min. This course’s compute-only framing deliberately skipped graphics features (rasterization, texture units). Rendering uses the same underlying hardware and many of the same ideas, plus graphics-specific hardware.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1100,16 +1369,21 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="case-study-genomics" class="slide level2">
 <h2>Case Study: Genomics</h2>
 <ul>
-<li>DNA/protein sequence alignment — finding where a short sequence matches within a much longer reference — has the same shape as Module 5’s parallel patterns: many independent comparisons that can run simultaneously, sometimes combined via a reduction to find the best-scoring match</li>
-<li>Protein structure prediction (the class of problem AlphaFold addresses) relies heavily on large matrix operations and neural-network inference — Module 6’s <code>@</code> and PyTorch content, at a much larger and more specialized scale</li>
-<li>Genomics datasets are enormous (a single human genome is billions of base pairs) — exactly the kind of scale where Module 1’s “GPU wins when there’s enough work to amortize overhead” reasoning applies cleanly</li>
+<li class="fragment"><em>Read alignment</em>: a sequencer produces <em>millions of short DNA fragments</em>, and each must be matched against a <em>3-billion-letter</em> reference genome</li>
+<li class="fragment">Each fragment is aligned <em>independently</em>: <em>embarrassingly parallel</em> (Module 1), and big enough to <em>amortize the overhead</em></li>
+</ul>
+<div class="fragment">
+<ul>
+<li class="fragment">Protein structure prediction (<em>AlphaFold</em>) is <em>neural-network inference</em>: Module 6’s matmuls and Part 2’s ideas at a specialized scale</li>
+<li class="fragment">Tools like NVIDIA’s <em>Parabricks</em> run whole genome-analysis pipelines on GPUs, cutting <em>hours to minutes</em></li>
 </ul>
 <aside class="notes">
-<p>~2 min. If time allows, ask whether anyone has used or heard of AlphaFold — it’s a widely-known example that makes “neural network inference, GPU-accelerated, at genomics scale” concrete rather than abstract.</p>
+<p>~2 min. Ask whether anyone has heard of AlphaFold — it makes “GPU-accelerated inference at genomics scale” concrete.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1121,37 +1395,21 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="case-study-finance" class="slide level2">
 <h2>Case Study: Finance</h2>
 <ul>
-<li>Monte Carlo simulation (running a random model millions of times to estimate a risk or a price) is embarrassingly parallel in the exact sense Module 1 defined it — each simulated trial is fully independent of every other one</li>
-<li>Module 5’s random-number generation and reduction patterns (CuPy’s GPU-side RNG, tree reduction to aggregate results) map directly onto this: generate millions of random scenarios on the GPU, then reduce them down to a summary statistic (an average price, a risk estimate)</li>
-<li>High-frequency trading systems care intensely about <strong>latency</strong>, not just throughput — a reminder that Module 1’s latency-vs-throughput framing isn’t just “GPU vs.&nbsp;CPU,” it’s a real design axis within GPU-accelerated systems too, echoing Dec 2’s batching-strategy discussion</li>
+<li class="fragment"><strong>Monte Carlo simulation</strong>: run a random model <em>millions of times</em> to estimate a price or a risk. Each trial is <em>fully independent</em>: embarrassingly parallel</li>
+<li class="fragment">The GPU recipe: <em>generate random numbers on the GPU</em> (Module 6’s <code>cp.random</code>), simulate, then <em>reduce</em> to one number, an average or a percentile (Module 5)</li>
 </ul>
-<aside class="notes">
-<p>~2 min. Nice closing case study for the module — it reuses nearly every major concept from the semester (embarrassingly parallel, RNG, reduction, latency-vs-throughput) in one recognizable real-world context.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="this-week-2" class="slide level2">
-<h2>This Week</h2>
+<div class="fragment">
 <ul>
-<li><strong>Dec 9 (next lecture):</strong> Capstone work session — no new lecture content, bring your questions</li>
-<li><strong>Dec 11:</strong> Capstone Lab 2 — in-class demo day</li>
-<li><strong>Finals week:</strong> CK-14 due, and the Final Exam (comprehensive, all modules)</li>
+<li class="fragment"><em>High-frequency trading</em> cares about <em>latency</em>, not just throughput</li>
+<li class="fragment">Module 1’s latency-vs-throughput tradeoff is a <em>design axis inside GPU systems</em>, just like batch size in Part 2</li>
 </ul>
 <aside class="notes">
-<p>~1 min. Closing pointer slide.</p>
+<p>~2 min. A good closing case study: it reuses nearly every major idea from the semester (embarrassingly parallel, RNG, reduction, latency vs.&nbsp;throughput) in one recognizable context.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1163,24 +1421,77 @@ Disk (result image) or display</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
-<section class="slide level2">
-
+<section id="key-takeaways-industry" class="slide level2">
+<h2>Key Takeaways: Industry</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Field</th>
+<th>Workload</th>
+<th>Course idea</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ML training</td>
+<td>Matmuls + gradient <em>all-reduce</em></td>
+<td><code>@</code> (Module 6), reduction (Module 5)</td>
+</tr>
+<tr class="even">
+<td>Rendering</td>
+<td>One thread per ray</td>
+<td>Divergence, warps (Module 2)</td>
+</tr>
+<tr class="odd">
+<td>Genomics</td>
+<td>Millions of independent alignments</td>
+<td>Embarrassingly parallel (Module 1)</td>
+</tr>
+<tr class="even">
+<td>Finance</td>
+<td>Monte Carlo</td>
+<td>GPU RNG (Module 6) + reduction (Module 5)</td>
+</tr>
+</tbody>
+</table>
+<div class="fragment">
+<p>Different fields, <em>the same handful of patterns</em>: the ones you’ve spent the semester writing.</p>
+<aside class="notes">
+<p>~1 min.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
 </section></section>
 <section>
-<section id="session-5-dec-9-capstone-work-session" class="title-slide slide level1 center">
-<h1>Session 5 · Dec 9 · Capstone Work Session</h1>
+<section id="part-5-capstone-work-sessions" class="title-slide slide level1 center">
+<h1>Part 5 · Capstone Work Sessions</h1>
 
 </section>
-<section id="no-new-content-today" class="slide level2">
-<h2>No New Content Today</h2>
+<section id="how-to-use-a-work-session" class="slide level2">
+<h2>How to Use a Work Session</h2>
 <ul>
-<li>This is an open work session — the professor circulates to answer questions and help debug, and class time also includes a Final Exam review</li>
-<li>Come with your team’s notebook open and specific questions ready — “my tiled kernel gives the wrong answer” is more useful to bring than “I’m stuck,” since it lets troubleshooting start immediately</li>
-<li>If your team hasn’t started CK-14 Part A (the tiled kernel) yet, today is the day — Dec 11’s Capstone Lab 2 is a demo day, not a first-attempt day</li>
+<li class="fragment"><em>No new lecture content</em>: the professor circulates to answer questions and <em>help debug</em></li>
+<li class="fragment">Bring your notebook <em>open</em> and a <em>specific</em> question: “my tiled kernel gives the wrong answer for the last block” gets help faster than “I’m stuck”</li>
+<li class="fragment">Haven’t started <em>CK-14 Part A</em> (the tiled kernel)? Start it <em>in this session</em>, while help is in the room</li>
 </ul>
 <aside class="notes">
-<p>~1 min. No lecture content to prepare — this slide exists purely so the deck has a placeholder for this date, matching every other module’s session structure. Use actual class time for circulating and debugging, not presenting.</p>
+<p>~1 min. Use class time for circulating and debugging, not presenting. Common things to check first: missing second syncthreads(), warm-up inside the timed region (Part D), sim copied to the host and back (Part B).</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1196,10 +1507,13 @@ Disk (result image) or display</code></pre>
 <section id="one-last-thing" class="slide level2">
 <h2>One Last Thing</h2>
 <p>You have spent a semester learning how to make computation go faster.</p>
-<p>But a faster recommendation engine is also a recommendation engine that can serve more users, at lower cost, consuming more energy.</p>
+<div class="fragment">
+<p>But a faster recommendation engine is also one that can serve more users, at lower cost, <em>using more energy</em>.</p>
+</div>
+<div class="fragment">
 <p><strong>Speed and scale are not ethically neutral.</strong></p>
 <aside class="notes">
-<p>~1 min. End the course on this note. EL-05’s three prompts are not a postscript — they are the final exam question the course has been building toward.</p>
+<p>~1 min. End the course on this note. EL-05’s prompts aren’t a postscript; they’re the question the whole course has been building toward.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1213,6 +1527,7 @@ Disk (result image) or display</code></pre>
       }</style></aside>
 
 
+</div>
 </section></section>
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
@@ -1228,6 +1543,7 @@ Disk (result image) or display</code></pre>
   <script src="../../site_libs/revealjs/plugin/pdf-export/pdfexport.js"></script>
   <script src="../../site_libs/revealjs/plugin/reveal-menu/menu.js"></script>
   <script src="../../site_libs/revealjs/plugin/reveal-menu/quarto-menu.js"></script>
+  <script src="../../site_libs/revealjs/plugin/reveal-chalkboard/plugin.js"></script>
   <script src="../../site_libs/revealjs/plugin/pyxcd-bridge/pyxcd-bridge.js"></script>
   <script src="../../site_libs/revealjs/plugin/quarto-support/support.js"></script>
   
@@ -1250,7 +1566,8 @@ Disk (result image) or display</code></pre>
 'autoAnimateDuration': 1,
 'autoAnimateUnmatched': true,
 'jumpToSlide': true,
-'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"<i class=\"fas fa-gear\"></i>","content":"<ul class=\"slide-menu-items\">\n<li class=\"slide-tool-item active\" data-item=\"0\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\"><kbd>f</kbd> Fullscreen</a></li>\n<li class=\"slide-tool-item\" data-item=\"1\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\"><kbd>s</kbd> Speaker View</a></li>\n<li class=\"slide-tool-item\" data-item=\"2\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\"><kbd>o</kbd> Slide Overview</a></li>\n<li class=\"slide-tool-item\" data-item=\"3\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\"><kbd>e</kbd> PDF Export Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"4\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\"><kbd>r</kbd> Scroll View Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"5\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\"><kbd>?</kbd> Keyboard Help</a></li>\n</ul>"}],"openButton":true},
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"<i class=\"fas fa-gear\"></i>","content":"<ul class=\"slide-menu-items\">\n<li class=\"slide-tool-item active\" data-item=\"0\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\"><kbd>f</kbd> Fullscreen</a></li>\n<li class=\"slide-tool-item\" data-item=\"1\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\"><kbd>s</kbd> Speaker View</a></li>\n<li class=\"slide-tool-item\" data-item=\"2\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\"><kbd>o</kbd> Slide Overview</a></li>\n<li class=\"slide-tool-item\" data-item=\"3\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\"><kbd>e</kbd> PDF Export Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"4\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\"><kbd>r</kbd> Scroll View Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"5\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleChalkboard(event)\"><kbd>b</kbd> Toggle Chalkboard</a></li>\n<li class=\"slide-tool-item\" data-item=\"6\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleNotesCanvas(event)\"><kbd>c</kbd> Toggle Notes Canvas</a></li>\n<li class=\"slide-tool-item\" data-item=\"7\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.downloadDrawings(event)\"><kbd>d</kbd> Download Drawings</a></li>\n<li class=\"slide-tool-item\" data-item=\"8\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\"><kbd>?</kbd> Keyboard Help</a></li>\n</ul>"}],"openButton":true},
+'chalkboard': {"buttons":true},
 'smaller': false,
  
         // Display controls in the bottom right corner
@@ -1421,7 +1738,7 @@ Disk (result image) or display</code></pre>
         },
 
         // reveal.js plugins
-        plugins: [QuartoLineHighlight, PdfExport, RevealMenu, PyxcdBridge, QuartoSupport,
+        plugins: [QuartoLineHighlight, PdfExport, RevealMenu, RevealChalkboard, PyxcdBridge, QuartoSupport,
 
           RevealMath,
           RevealNotes,
