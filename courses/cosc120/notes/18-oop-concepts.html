@@ -6,7 +6,8 @@
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="../../site_libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-830249afaf38a3b8ef87761716dd66f9.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-830249afaf38a3b8ef87761716dd66f9.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/quarto-contrib/codemirror6-1.0.0/codemirror.bundle.js"></script><meta charset="utf-8">
   <meta name="generator" content="quarto-1.9.36">
 
   <title>Class Notes – What Is an Object?</title>
@@ -114,6 +115,7 @@
     }
     .reveal .slide:not(.center) {
       height: 100%;
+      overflow-y: auto;
     }
     .reveal .slide.scrollable {
       overflow-y: auto;
@@ -190,8 +192,828 @@
       margin-right: 0; 
     }
   </style>
+  <style id="java-runner-styles">
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+  /* ── Colour tokens ───────────────────────────────────────────────────────── */
+  /* Light mode: hardcoded — RevealJS Night theme keeps --r-background-color   */
+  /* dark even when theme-toggle switches to light, so we can't rely on it.    */
+  .jr-block {
+    --jr-bg:        #ffffff;
+    --jr-chrome:    #e2e8f0;
+    --jr-border:    rgba(30, 41, 59, 0.25);
+    --jr-text:      #1e293b;
+    --jr-accent:    #2563eb;
+    --jr-editor:    #f8fafc;
+    --jr-code-text: #1e293b;
+  }
+  /* Dark mode: follow the RevealJS Night theme variables */
+  body.jr-dark .jr-block {
+    --jr-bg:        var(--r-background-color, #191919);
+    --jr-chrome:    color-mix(in srgb, var(--r-background-color, #191919) 88%, white 12%);
+    --jr-border:    rgba(255, 255, 255, 0.15);
+    --jr-text:      var(--r-main-color, #eeeeee);
+    --jr-accent:    var(--r-link-color, #42affa);
+    --jr-editor:    #1e1e2e;
+    --jr-code-text: #cdd6f4;
+  }
+
+  /* ── Block container ─────────────────────────────────────────────────────── */
+  .jr-block {
+    display: flex !important; flex-direction: column !important; gap: 0 !important;
+    margin: 0.5rem 0 !important; border: 2px solid var(--jr-border) !important;
+    border-radius: 6px !important; overflow: hidden !important;
+    background: var(--jr-bg) !important;
+    font-size: 0.85rem !important; text-align: left !important; box-sizing: border-box !important;
+  }
+
+  /* ── Toolbar ─────────────────────────────────────────────────────────────── */
+  .jr-block .jr-toolbar {
+    display: flex !important; align-items: center !important;
+    justify-content: space-between !important; padding: 0.3rem 0.6rem !important;
+    background: var(--jr-chrome) !important; border-bottom: 1px solid var(--jr-border) !important;
+    flex-shrink: 0 !important;
+  }
+  .jr-block .jr-lang-badge {
+    font-size: 0.7rem !important; font-weight: 700 !important;
+    letter-spacing: 0.05em !important; text-transform: uppercase !important;
+    color: var(--jr-text) !important; opacity: 0.6 !important; background: none !important;
+  }
+
+  /* ── Buttons ─────────────────────────────────────────────────────────────── */
+  .jr-block .jr-run-btn {
+    display: inline-flex !important; align-items: center !important; gap: 0.3rem !important;
+    padding: 0.25rem 0.75rem !important; background: #2d6a4f !important;
+    color: #d8f3dc !important; border: 2px solid #52b788 !important;
+    border-radius: 4px !important; font-size: 0.8rem !important;
+    font-weight: 600 !important; cursor: pointer !important; line-height: 1.4 !important;
+  }
+  .jr-block .jr-run-btn:hover        { background: #40916c !important; }
+  .jr-block .jr-run-btn:focus-visible { outline: 3px solid var(--jr-accent) !important; outline-offset: 2px !important; }
+  .jr-block .jr-run-btn:disabled     { opacity: 0.6 !important; cursor: not-allowed !important; }
+
+  .jr-block .jr-stop-btn {
+    display: inline-flex !important; align-items: center !important; gap: 0.3rem !important;
+    padding: 0.25rem 0.75rem !important; background: #7f1d1d !important;
+    color: #fecaca !important; border: 2px solid #dc2626 !important;
+    border-radius: 4px !important; font-size: 0.8rem !important;
+    font-weight: 600 !important; cursor: pointer !important; line-height: 1.4 !important;
+  }
+  .jr-block .jr-stop-btn:hover        { background: #991b1b !important; }
+  .jr-block .jr-stop-btn:focus-visible { outline: 3px solid var(--jr-accent) !important; outline-offset: 2px !important; }
+  .jr-block .jr-stop-btn:disabled     { opacity: 0.4 !important; cursor: not-allowed !important; }
+
+  .jr-block .jr-pause-btn {
+    display: inline-flex !important; align-items: center !important; gap: 0.3rem !important;
+    padding: 0.25rem 0.75rem !important; background: #4a4e69 !important;
+    color: #c9cde0 !important; border: 2px solid #9a8ec4 !important;
+    border-radius: 4px !important; font-size: 0.8rem !important;
+    font-weight: 600 !important; cursor: pointer !important; line-height: 1.4 !important;
+  }
+  .jr-block .jr-pause-btn:hover       { background: #5c5f85 !important; }
+  .jr-block .jr-pause-btn:focus-visible { outline: 3px solid var(--jr-accent) !important; outline-offset: 2px !important; }
+  .jr-block .jr-pause-btn:disabled    { opacity: 0.4 !important; cursor: not-allowed !important; }
+
+  /* ── CodeMirror 6 editor container ──────────────────────────────────────── */
+  /* CM6 owns its own height; we constrain via the inner .cm-editor element.  */
+  .jr-block .jr-ace-editor .cm-editor {
+    min-height: 7.5rem !important;   /* ≈ 5 lines  */
+    max-height: 30rem  !important;   /* ≈ 20 lines */
+    font-size: 1.2em !important;
+  }
+  .jr-block .jr-ace-editor .cm-scroller {
+    overflow: auto !important;
+    font-family: 'JetBrains Mono','Fira Code','Cascadia Code','Consolas',monospace !important;
+    line-height: 1.5 !important;
+    /* These fonts ship programming ligatures (e.g. "//" -> one glyph, "!=" -> one
+       glyph). Off by default in most code editors, but browsers apply OpenType
+       "calt" by default, so it's on here unless disabled — students end up
+       reading "// comment" as "/ comment" and typing a bug they can't see. */
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0, "calt" 0 !important;
+  }
+
+
+  /* ── Terminal — single scrolling area, input inline with output ──────────── */
+  .jr-block .jr-terminal {
+    background: var(--jr-editor) !important;
+    border-top: 2px solid var(--jr-border) !important;
+    flex-shrink: 0 !important; display: flex !important; flex-direction: column !important;
+  }
+  /* The single unified output+input scrolling area */
+  .jr-block .jr-terminal-out {
+    margin: 0 !important; padding: 0.55rem 0.75rem !important;
+    min-height: 3rem !important; max-height: 16rem !important;
+    font-family: 'Fira Code','Cascadia Code','Consolas',monospace !important;
+    font-size: 0.82rem !important; line-height: 1.6 !important;
+    color: var(--jr-code-text) !important; white-space: pre-wrap !important;
+    word-break: break-word !important; overflow-y: auto !important;
+    scrollbar-width: thin !important; scrollbar-color: var(--jr-border) transparent !important;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0, "calt" 0 !important;
+  }
+  .jr-block .jr-terminal-out::-webkit-scrollbar { width: 6px !important; }
+  .jr-block .jr-terminal-out::-webkit-scrollbar-thumb { background: var(--jr-border) !important; border-radius: 3px !important; }
+  .jr-block .jr-terminal-out::-webkit-scrollbar-track { background: transparent !important; }
+  .jr-block .jr-terminal-out:focus-visible { outline: 2px solid var(--jr-accent) !important; outline-offset: -2px !important; }
+  /* Idle hint */
+  .jr-block .jr-terminal-out:empty::before {
+    content: attr(data-hint) !important;
+    color: var(--jr-text) !important; opacity: 0.35 !important; font-style: italic !important;
+  }
+  /* Stderr text */
+  .jr-block .jr-stderr { color: #dc2626 !important; }
+  /* Live input line — appended inside jr-terminal-out while program runs */
+  .jr-block .jr-input-line {
+    display: flex !important; align-items: baseline !important;
+    white-space: pre !important;
+  }
+  .jr-block .jr-terminal-ps {
+    font-family: 'Fira Code','Cascadia Code','Consolas',monospace !important;
+    font-size: 0.82rem !important; line-height: 1.6 !important;
+    color: var(--jr-accent) !important; margin-right: 0.3rem !important;
+    flex-shrink: 0 !important; user-select: none !important;
+  }
+  /* The live <input> inside the input line */
+  .jr-block .jr-stdin-live {
+    flex: 1 !important; min-width: 2ch !important;
+    background: transparent !important; border: none !important;
+    color: var(--jr-code-text) !important;
+    font-family: 'Fira Code','Cascadia Code','Consolas',monospace !important;
+    font-size: 0.82rem !important; line-height: 1.6 !important;
+    padding: 0 !important; outline: none !important;
+    caret-color: var(--jr-accent) !important;
+  }
+  /* Echoed input line — shown after user presses Enter */
+  .jr-block .jr-echo-line { color: var(--jr-accent) !important; white-space: pre-wrap !important; }
+
+  /* ── Processing canvas ───────────────────────────────────────────────────── */
+  .jr-block .jr-canvas-wrap {
+    border-top: 1px solid var(--jr-border) !important; display: flex !important;
+    align-items: center !important; justify-content: center !important;
+    padding: 0.5rem !important; background: var(--jr-bg) !important;
+    flex-shrink: 0 !important;
+  }
+  .jr-block .jr-canvas-wrap canvas { display: block !important; }
+
+  /* ── Processing output area ──────────────────────────────────────────────── */
+  .jr-block .jr-output-wrap { border-top: 1px solid var(--jr-border) !important; flex-shrink: 0 !important; }
+  .jr-block .jr-output-label {
+    padding: 0.2rem 0.6rem !important; font-size: 0.7rem !important; font-weight: 700 !important;
+    letter-spacing: 0.05em !important; text-transform: uppercase !important;
+    color: var(--jr-text) !important; opacity: 0.7 !important;
+    background: var(--jr-chrome) !important; margin: 0 !important;
+  }
+  .jr-block .jr-output {
+    margin: 0 !important; padding: 0.5rem 0.6rem !important;
+    min-height: 2rem !important; max-height: 12rem !important;
+    font-family: 'Fira Code','Cascadia Code','Consolas',monospace !important;
+    font-size: 0.82rem !important; line-height: 1.5 !important;
+    color: #1e293b !important; background: #f8fafc !important;
+    white-space: pre-wrap !important; word-break: break-word !important;
+    border: none !important; overflow-y: auto !important;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0, "calt" 0 !important;
+  }
+  .jr-block .jr-output[data-status="error"]   { color: #fc8181 !important; }
+  .jr-block .jr-output[data-status="running"] { font-style: italic !important; opacity: 0.7 !important; }
+
+  /* ── Suppress Quarto's native <pre class="sourceCode"> ──────────────────── */
+  .jr-block + div.sourceCode, .jr-block + pre.sourceCode { display: none !important; }
+  div.sourceCode:has(+ .jr-block), pre.sourceCode:has(+ .jr-block) { display: none !important; }
+
+  /* Code and output share one configurable viewport. */
+  .jr-block .jr-tabs {
+    display: flex !important; gap: 0.25rem !important; padding: 0.25rem 0.6rem !important;
+    background: var(--jr-chrome) !important; border-bottom: 1px solid var(--jr-border) !important;
+  }
+  .jr-block .jr-tab {
+    background: transparent !important; color: var(--jr-text) !important;
+    border: 0 !important; border-bottom: 3px solid transparent !important;
+    padding: 0.35rem 0.8rem !important; font: inherit !important; cursor: pointer !important;
+  }
+  .jr-block .jr-tab[aria-selected="true"] {
+    border-bottom-color: var(--jr-accent) !important; font-weight: 700 !important;
+  }
+  .jr-block .jr-tab:focus-visible { outline: 2px solid var(--jr-accent) !important; outline-offset: -2px !important; }
+  .jr-block .jr-panel {
+    height: var(--jr-panel-height, 20rem) !important; min-height: 0 !important;
+    overflow: auto !important; box-sizing: border-box !important;
+  }
+  .jr-block .jr-panel[hidden] { display: none !important; }
+  .jr-block .jr-editor-wrap .jr-ace-editor,
+  .jr-block .jr-editor-wrap .cm-editor { height: 100% !important; min-height: 0 !important; max-height: none !important; }
+  .jr-block .jr-output-panel .jr-terminal { height: 100% !important; box-sizing: border-box !important; }
+  .jr-block .jr-output-panel .jr-terminal-out { flex: 1 !important; min-height: 0 !important; max-height: none !important; }
+  .jr-block .jr-output-panel .jr-canvas-wrap { align-items: flex-start !important; }
+
+  /* Optional split layout; each pane keeps its own scrolling area. */
+  .jr-block .jr-view-bar {
+    display: flex !important; justify-content: space-between !important; align-items: center !important;
+    background: var(--jr-chrome) !important; border-bottom: 1px solid var(--jr-border) !important;
+  }
+  .jr-block .jr-view-bar .jr-tabs { border-bottom: 0 !important; }
+  .jr-block .jr-tabs[hidden] { display: none !important; }
+  .jr-block .jr-split-toggle { margin-left: auto !important; font-size: 0.8rem !important; }
+  .jr-block .jr-split-toggle[aria-pressed="true"] { color: var(--jr-accent) !important; }
+  .jr-block .jr-workspace { min-width: 0 !important; }
+  .jr-block .jr-workspace.jr-split { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+  .jr-block .jr-workspace.jr-split > .jr-panel { min-width: 0 !important; }
+  .jr-block .jr-workspace.jr-split > .jr-output-panel { border-left: 1px solid var(--jr-border) !important; }
+
+  </style>
 </head>
 <body class="quarto-light">
+<script type="module">
+const SERVER = "https://java-runner.sayangoswami.dev";
+
+// ── Initialise all blocks ─────────────────────────────────────────────────
+function initAll() {
+  document.querySelectorAll('.jr-block').forEach(initBlock);
+
+  // CM6 handles its own sizing — no resize() needed on slide change.
+  const wireReveal = () => { /* no-op — kept for future hooks */ };
+  if (document.readyState === 'complete') wireReveal();
+  else window.addEventListener('load', wireReveal);
+}
+
+function initBlock(block) {
+  if (block.dataset.jrInit) return;
+  block.dataset.jrInit = '1';
+
+  const type     = block.dataset.type;
+  const runBtn   = block.querySelector('.jr-run-btn');
+  const stopBtn  = block.querySelector('.jr-stop-btn');
+  const pauseBtn = block.querySelector('.jr-pause-btn');
+
+  // ── CodeMirror 6 editor (all blocks) ─────────────────────────────────────
+  let editor = null;   // CM6 EditorView
+  const aceDiv = block.querySelector('.jr-ace-editor');
+
+  if (aceDiv && window.CM) {
+    const {
+      EditorView, EditorState, Compartment,
+      keymap, lineNumbers, highlightActiveLine, drawSelection,
+      history, historyKeymap, defaultKeymap, indentWithTab,
+      syntaxHighlighting, defaultHighlightStyle, indentOnInput, bracketMatching, indentUnit,
+      closeBrackets, closeBracketsKeymap,
+      java,
+      oneDark,
+    } = window.CM;
+
+    const isDark    = () => document.body.classList.contains('jr-dark');
+    const themeComp = new Compartment();
+
+    // Light theme: hardcoded values matching the light-mode CSS tokens above
+    const lightTheme = EditorView.theme({
+      '&':                         { background: '#f8fafc', color: '#1e293b' },
+      '.cm-content':               { caretColor: '#2563eb' },
+      '.cm-cursor,.cm-dropCursor': { borderLeftColor: '#2563eb' },
+      '.cm-gutters':               { background: '#e2e8f0', color: '#64748b',
+                                     borderRight: '1px solid rgba(30,41,59,0.25)' },
+      '.cm-activeLineGutter':      { background: '#cbd5e1' },
+      '.cm-activeLine':            { background: 'rgba(30,41,59,0.04)' },
+      '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':
+                                   { background: 'rgba(37,99,235,0.15)' },
+    });
+
+    // Per-block draft persistence. Survives slide navigation, but is keyed to
+    // BOTH the page path and the block id (ids alone — jr-1, jr-2… — collide
+    // across decks on one origin) and tagged with a hash of the original
+    // snippet, so a re-rendered/edited snippet invalidates any stale draft.
+    const origCode = aceDiv.textContent.trim();
+    const hashStr = (s) => {
+      let h = 5381;
+      for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+      return h.toString(36);
+    };
+    const origHash = hashStr(origCode);
+    const draftKey = 'jr:' + location.pathname + '#' + block.id;
+
+    let initialCode = origCode;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
+      if (saved && saved.o === origHash && typeof saved.c === 'string') initialCode = saved.c;
+    } catch (_) { /* storage unavailable or corrupt — fall back to original */ }
+    aceDiv.textContent = '';   // CM6 owns this div from here on
+
+    editor = new EditorView({
+      parent: aceDiv,
+      state: EditorState.create({
+        doc: initialCode,
+        extensions: [
+          lineNumbers(),
+          highlightActiveLine(),
+          drawSelection(),
+          bracketMatching(),
+          closeBrackets(),
+          indentUnit.of("    "),    // 4-space indentation
+          EditorState.tabSize.of(4), // tab character display width
+          indentOnInput(),
+          history(),
+          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          java(),           // Java syntax for both Java and Processing (Processing is Java-like)
+          themeComp.of(isDark() ? oneDark : lightTheme),
+          keymap.of([
+            indentWithTab,          // Tab → indent; press Escape first to release Tab
+            ...closeBracketsKeymap,
+            ...defaultKeymap,
+            ...historyKeymap,
+          ]),
+          EditorView.updateListener.of(u => {
+            if (!u.docChanged) return;
+            try {
+              sessionStorage.setItem(draftKey,
+                JSON.stringify({ o: origHash, c: u.state.doc.toString() }));
+            } catch (_) { /* storage full or unavailable — ignore */ }
+          }),
+          // stopPropagation keeps slide navigation keys from reaching RevealJS
+          // without calling Reveal.configure() which triggers a theme re-sync
+          EditorView.domEventHandlers({
+            keydown: (e) => { e.stopPropagation(); },
+          }),
+        ],
+      }),
+    });
+
+    // Enter on the outer div activates editing
+    editor.dom.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && document.activeElement === editor.dom) {
+        e.preventDefault();
+        editor.focus();   // moves focus into the contentDOM
+      }
+    });
+
+    // Escape on contentDOM: stop propagation HERE before it bubbles to RevealJS.
+    // We can't rely on domEventHandlers (CM6 skips it after blur) so we catch it
+    // directly on the innermost element, where the editor still has focus.
+    editor.contentDOM.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();   // prevents bubble to document where RevealJS listens
+        editor.contentDOM.blur();
+      }
+    });
+
+    aceDiv.setAttribute('aria-description',
+      'Code editor. Press Enter to start editing. Tab indents. Press Escape to stop editing and restore Tab navigation.');
+
+    // Switch theme when dark-mode toggle fires
+    new MutationObserver(() => {
+      editor.dispatch({ effects: themeComp.reconfigure(isDark() ? oneDark : lightTheme) });
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  // Output element — terminal-out for Java, jr-output pre for Processing
+  const out = block.querySelector('.jr-terminal-out') || block.querySelector('.jr-output');
+
+  // Keep the existing editor/output nodes alive when switching tabs.
+  const codePanel = block.querySelector('.jr-editor-wrap');
+  const outputPanel = document.createElement('div');
+  outputPanel.className = 'jr-panel jr-output-panel';
+  block.querySelectorAll('.jr-terminal, .jr-canvas-wrap, .jr-output-wrap').forEach(node => outputPanel.append(node));
+  block.append(outputPanel);
+  codePanel.classList.add('jr-panel');
+  const tabList = document.createElement('div');
+  tabList.className = 'jr-tabs';
+  tabList.setAttribute('role', 'tablist');
+  tabList.setAttribute('aria-label', type === 'java' ? 'Java workspace' : 'Processing workspace');
+  const viewBar = document.createElement('div');
+  viewBar.className = 'jr-view-bar';
+  codePanel.before(viewBar);
+  viewBar.append(tabList);
+  const splitButton = document.createElement('button');
+  splitButton.type = 'button';
+  splitButton.className = 'jr-tab jr-split-toggle';
+  splitButton.textContent = 'Side by side';
+  splitButton.setAttribute('aria-pressed', 'false');
+  viewBar.append(splitButton);
+  const workspace = document.createElement('div');
+  workspace.className = 'jr-workspace';
+  viewBar.after(workspace);
+  workspace.append(codePanel, outputPanel);
+  let splitView = false;
+  let activePanel = 0;
+  const panels = [codePanel, outputPanel];
+  const tabs = ['Code', 'Output'].map((label, i) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'jr-tab';
+    tab.textContent = label;
+    tab.id = block.id + '-tab-' + i;
+    tab.setAttribute('role', 'tab');
+    panels[i].id = block.id + '-panel-' + i;
+    panels[i].setAttribute('role', 'tabpanel');
+    panels[i].setAttribute('aria-labelledby', tab.id);
+    panels[i].tabIndex = 0;
+    tab.setAttribute('aria-controls', panels[i].id);
+    tabList.append(tab);
+    return tab;
+  });
+  function showPanel(index) {
+    activePanel = index;
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = !splitView && i !== index;
+    });
+    if ((splitView || index === 0) && editor) editor.requestMeasure();
+    if (splitView || index === 1) fitCanvas();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => showPanel(i));
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation(); // Reveal must not interpret tab navigation as a slide change.
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - i;
+      showPanel(next);
+      tabs[next].focus();
+    });
+  });
+  splitButton.addEventListener('click', () => {
+    splitView = !splitView;
+    workspace.classList.toggle('jr-split', splitView);
+    splitButton.setAttribute('aria-pressed', String(splitView));
+    splitButton.textContent = splitView ? 'Tabbed view' : 'Side by side';
+    tabList.hidden = splitView;
+    // Split mode presents two labelled regions rather than a single selected tab.
+    panels.forEach((panel, i) => {
+      panel.setAttribute('role', splitView ? 'region' : 'tabpanel');
+      if (splitView) {
+        panel.removeAttribute('aria-labelledby');
+        panel.setAttribute('aria-label', i === 0 ? 'Code' : 'Output');
+      } else {
+        panel.removeAttribute('aria-label');
+        panel.setAttribute('aria-labelledby', tabs[i].id);
+      }
+    });
+    showPanel(activePanel);
+  });
+  showPanel(0);
+
+  function fitCanvas() {
+    requestAnimationFrame(() => {
+      const canvas = block.querySelector('canvas');
+      const wrap = block.querySelector('.jr-canvas-wrap');
+      if (!canvas || !wrap || outputPanel.hidden) return;
+      const sw = canvas.width, sh = canvas.height;
+      const availW = wrap.clientWidth - 16;
+      if (sw <= 1 || sh <= 1 || availW <= 0) return;
+      const width = Math.min(sw, availW);
+      canvas.style.width = width + 'px';
+      canvas.style.height = Math.round(sh * width / sw) + 'px';
+    });
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(outputPanel);
+
+  // ── Run button ────────────────────────────────────────────────────────────
+  let processingInstance = null;
+  let looping = true;
+
+  // Processing.js derives mouseX/mouseY from pageX minus the offsetLeft/offsetTop
+  // chain, which ignores CSS transforms (reveal.js scales every slide) and the
+  // CSS resize of the canvas below — so the coordinates drift. Record the pointer
+  // in the capture phase (before Processing's own canvas handlers run), then remap
+  // Processing's writes to mouseX/mouseY into sketch coordinates.
+  let lastPointer = null;
+  const canvasWrap = block.querySelector('.jr-canvas-wrap');
+  if (canvasWrap) {
+    ['mousemove', 'mouseover', 'mousedown', 'mouseup', 'touchstart', 'touchmove'].forEach(evt => {
+      canvasWrap.addEventListener(evt, e => {
+        lastPointer = e.touches ? (e.touches[0] || lastPointer) : e;
+      }, { capture: true, passive: true });
+    });
+  }
+
+  // Processing.js drops Java's static types, so `int n = mouseX / 100;` keeps
+  // the fraction (0.5 instead of 0). Restore Java's truncation for values
+  // stored in `int` variables by wrapping their initialisers/assignments in
+  // (int)(...), which Processing.js compiles to __int_cast (0|x, like Java).
+  // Division used directly inside a larger expression is not covered.
+  function javaIntSemantics(src) {
+    // Blank out comments and string/char literals so they are never rewritten.
+    let masked = '';
+    for (let i = 0; i < src.length; ) {
+      const two = src.slice(i, i + 2);
+      let end = i + 1;
+      if (two === '//') { end = src.indexOf('\n', i); if (end < 0) end = src.length; }
+      else if (two === '/*') { end = src.indexOf('*/', i + 2); end = end < 0 ? src.length : end + 2; }
+      else if (src[i] === '"' || src[i] === "'") {
+        while (end < src.length && src[end] !== src[i] && src[end] !== '\n') end += src[end] === '\\' ? 2 : 1;
+        end = Math.min(end + 1, src.length);
+      } else { masked += src[i++]; continue; }
+      masked += src.slice(i, end).replace(/[^\n]/g, ' ');
+      i = end;
+    }
+
+    // End of an expression: the first , ; or unmatched closing bracket.
+    const exprEnd = from => {
+      let depth = 0, i = from;
+      for (; i < masked.length; i++) {
+        const c = masked[i];
+        if ('([{'.includes(c)) depth++;
+        else if (')]}'.includes(c)) { if (depth-- === 0) break; }
+        else if ((c === ',' || c === ';') && depth === 0) break;
+      }
+      return i;
+    };
+
+    const edits = [];
+    const intNames = new Set(), otherNames = new Set();
+    const ident = /\s*([A-Za-z_]\w*)\s*(=(?!=))?/y;
+
+    // int declarations, including lists like `int a = x / 2, b;`
+    const declRe = /\bint\s+(?=[A-Za-z_])/g;
+    for (let m; (m = declRe.exec(masked)); ) {
+      let pos = m.index + m[0].length;
+      for (;;) {
+        ident.lastIndex = pos;
+        const d = ident.exec(masked);
+        if (!d || !/^\s*[=,;)]/.test(masked.slice(d.index + d[0].length - (d[2] ? 1 : 0)))) break;
+        intNames.add(d[1]);
+        pos = d.index + d[0].length;
+        if (d[2]) {
+          const end = exprEnd(pos);
+          if (masked.slice(pos, end).includes('/')) edits.push({ start: pos, end, text: '(int)(' + src.slice(pos, end) + ')' });
+          pos = end;
+        }
+        if (masked[pos] !== ',') break;
+        pos++;
+      }
+    }
+    const otherRe = /\b(?:float|double|long|short|byte|char|boolean|color|String)\s+([A-Za-z_]\w*)/g;
+    for (let m; (m = otherRe.exec(masked)); ) otherNames.add(m[1]);
+
+    // Later assignments to those int variables: `n = expr;` and `n op= expr;`
+    const assignRe = /(^|[^\w.$])([A-Za-z_]\w*)\s*([-+*\/%]?)=(?!=)/g;
+    for (let m; (m = assignRe.exec(masked)); ) {
+      const name = m[2], op = m[3];
+      if (!intNames.has(name) || otherNames.has(name)) continue;
+      const start = m.index + m[1].length, rhs = m.index + m[0].length;
+      if (edits.some(e => start < e.end && rhs >= e.start)) continue; // already a declaration
+      const end = exprEnd(rhs);
+      if (op) edits.push({ start, end, text: name + ' = (int)(' + name + ' ' + op + ' (' + src.slice(rhs, end) + '))' });
+      else if (masked.slice(rhs, end).includes('/')) edits.push({ start: rhs, end, text: '(int)(' + src.slice(rhs, end) + ')' });
+    }
+
+    edits.sort((a, b) => b.start - a.start);
+    let out = src;
+    for (const e of edits) out = out.slice(0, e.start) + e.text + out.slice(e.end);
+    return out;
+  }
+
+  function fixMouseCoords(p, canvas) {
+    ['mouseX', 'mouseY'].forEach(prop => {
+      const isX = prop === 'mouseX';
+      let value = p[prop];
+      Object.defineProperty(p, prop, {
+        configurable: true, enumerable: true,
+        get: () => value,
+        set: raw => {
+          const r = canvas.getBoundingClientRect();
+          if (!lastPointer || !r.width || !r.height) { value = raw; return; }
+          value = isX
+            ? Math.floor((lastPointer.clientX - r.left) * p.width  / r.width)
+            : Math.floor((lastPointer.clientY - r.top)  * p.height / r.height);
+        }
+      });
+    });
+  }
+
+  runBtn.addEventListener('click', async () => {
+    const code = editor ? editor.state.doc.toString().trim() : '';
+    if (!code) return;
+    showPanel(1);
+
+    if (type === 'java') {
+      runBtn.disabled = true;
+      runBtn.setAttribute('aria-busy', 'true');
+      if (stopBtn) stopBtn.disabled = false;
+      out.innerHTML = '';
+      delete out.dataset.status;
+      await runJava(code, out, stopBtn);
+      if (stopBtn) stopBtn.disabled = true;
+      runBtn.disabled = false;
+      runBtn.setAttribute('aria-busy', 'false');
+    } else {
+      runBtn.disabled = true;
+      runBtn.setAttribute('aria-busy', 'true');
+      if (processingInstance) { try { processingInstance.exit(); } catch(_) {} }
+      if (pauseBtn) { pauseBtn.disabled = true; pauseBtn.textContent = '⏸ Pause'; pauseBtn.setAttribute('aria-pressed','false'); }
+
+      const canvas     = block.querySelector('canvas');
+      try {
+        processingInstance = new Processing(canvas, javaIntSemantics(code));
+        fixMouseCoords(processingInstance, canvas);
+        canvasWrap.style.display = 'flex';
+
+        // Fit again after the sketch has called size().
+        fitCanvas();
+
+        looping = true;
+        if (pauseBtn) pauseBtn.disabled = false;
+      } catch (err) {
+        out.innerHTML = '';
+        out.textContent = 'Processing error: ' + err.message;
+      }
+      runBtn.disabled = false;
+      runBtn.setAttribute('aria-busy', 'false');
+    }
+  });
+
+  // ── Pause / Resume (Processing) ───────────────────────────────────────────
+  if (pauseBtn) {
+    pauseBtn.addEventListener('click', () => {
+      if (!processingInstance) return;
+      if (looping) {
+        processingInstance.noLoop(); looping = false;
+        pauseBtn.setAttribute('aria-pressed','true'); pauseBtn.textContent = '▶ Resume';
+      } else {
+        processingInstance.loop(); looping = true;
+        pauseBtn.setAttribute('aria-pressed','false'); pauseBtn.textContent = '⏸ Pause';
+      }
+    });
+  }
+}
+
+// ── Java execution — real-time WebSocket terminal ─────────────────────────
+// The terminal area (out) is a single scrolling div.  As the program runs:
+//   • stdout text is appended as plain text nodes
+//   • stderr is appended as red <span> nodes
+//   • an input line (› ...) is kept at the bottom; Enter sends to server
+//   • when the user presses Enter the typed line is echoed in accent colour
+//   • when the program exits the input line is removed
+async function runJava(code, out, stopBtn) {
+  const wsUrl = SERVER.replace(/^http/, 'ws') + '/run/java/ws';
+
+  // Reference to the live input line element (only one at a time)
+  let inputLine = null;
+
+  // Append text BEFORE the live input line so it stays at the bottom
+  function appendText(text) {
+    out.insertBefore(document.createTextNode(text),  inputLine);
+    out.scrollTop = out.scrollHeight;
+  }
+  function appendError(text) {
+    const s = document.createElement('span');
+    s.className = 'jr-stderr';
+    s.textContent = text;
+    out.insertBefore(s, inputLine);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function showInput(ws) {
+    if (inputLine) return;            // already showing one
+
+    const line   = document.createElement('div');
+    line.className = 'jr-input-line';
+
+    const ps = document.createElement('span');
+    ps.className = 'jr-terminal-ps';
+    ps.setAttribute('aria-hidden', 'true');
+    ps.textContent = '›';
+
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'jr-stdin-live';
+    inp.setAttribute('aria-label', 'Program input — press Enter to send');
+    inp.autocomplete = 'off';
+    inp.autocorrect  = 'off';
+    inp.autocapitalize = 'off';
+    inp.spellcheck   = false;
+
+    inp.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // prevent slide navigation while typing
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const value = inp.value;
+
+      // Replace live input line with an immutable echo line
+      const echo = document.createElement('div');
+      echo.className = 'jr-echo-line';
+      echo.textContent = '› ' + value;
+      line.replaceWith(echo);
+      inputLine = null;
+
+      // Send to server
+      if (ws.readyState === WebSocket.OPEN)
+        ws.send(JSON.stringify({ type: 'stdin', text: value + '\n' }));
+
+      out.scrollTop = out.scrollHeight;
+
+      // The program may read again immediately without printing anything in
+      // between (e.g. back-to-back prompt-less IO.readln() calls), so keep an
+      // input line ready rather than waiting for the next stdout/status
+      // message — otherwise there'd be nowhere to type and it would hang
+      // until the server's kill timer fires. 'done' removes it if the
+      // program doesn't actually read again.
+      showInput(ws);
+    });
+
+    line.appendChild(ps);
+    line.appendChild(inp);
+    out.appendChild(line);
+    inputLine = line;
+    inp.focus();
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function removeInput() {
+    if (inputLine) { inputLine.remove(); inputLine = null; }
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let watchdog = null;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(watchdog);
+      removeInput();
+      if (stopBtn) stopBtn.onclick = null;
+      resolve();
+    };
+
+    let ws;
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch (err) {
+      out.textContent = 'Could not connect: ' + err.message;
+      settle(); return;
+    }
+
+    // Client-side safety net: if the socket neither closes nor delivers a
+    // 'done' (dropped connection, server wedged past its own kill timer),
+    // stop waiting so the Run button doesn't stay disabled forever.
+    watchdog = setTimeout(() => {
+      appendError('\n[no response from server after 130s — connection closed]\n');
+      try { ws.close(); } catch (_) {}
+      settle();
+    }, 130000);
+
+    if (stopBtn) stopBtn.onclick = () => {
+      appendError('\n[stopped]\n');
+      try { ws.close(); } catch (_) {}   // server kills the child on socket close
+    };
+
+    ws.addEventListener('open', () => {
+      ws.send(JSON.stringify({ type: 'run', code }));
+    });
+
+    ws.addEventListener('message', (event) => {
+      let msg;
+      try { msg = JSON.parse(event.data); } catch (_) { return; }  // ignore non-JSON frames
+      if (msg.type === 'status') {
+        if (msg.text === 'compiling') {
+          // Faint placeholder, replaced once the program starts (see below)
+          // or produces real output.
+          if (!inputLine && !out._statusNode) {
+            out._statusNode = document.createTextNode('Compiling…\n');
+            out.appendChild(out._statusNode);
+          }
+        } else if (msg.text === 'running') {
+          if (out._statusNode) { out._statusNode.remove(); delete out._statusNode; }
+          // The program may read input before printing anything (e.g. a
+          // prompt-less IO.readln()), so show the input line as soon as it's
+          // running rather than waiting for stdout — otherwise the student
+          // has nowhere to type and the process hangs until it's killed.
+          if (!inputLine) showInput(ws);
+        }
+      } else if (msg.type === 'stdout') {
+        // Remove the status placeholder on first real output
+        if (out._statusNode) { out._statusNode.remove(); delete out._statusNode; }
+        appendText(msg.text);
+        // Show the input line (if not already visible) so the student can type
+        if (!inputLine) showInput(ws);
+      } else if (msg.type === 'stderr') {
+        if (out._statusNode) { out._statusNode.remove(); delete out._statusNode; }
+        appendError(msg.text);
+      } else if (msg.type === 'done') {
+        if (out._statusNode) { out._statusNode.remove(); delete out._statusNode; }
+        settle();
+      }
+    });
+
+    ws.addEventListener('error', () => {
+      appendError(
+        'Connection error — is the server running?\n' +
+        'Server: ' + SERVER + '\n' +
+        'Check the browser console (F12) for details.'
+      );
+      settle();
+    });
+
+    ws.addEventListener('close', settle);
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAll);
+} else {
+  initAll();
+}
+
+</script>
   <div class="reveal">
     <div class="slides">
 
@@ -205,24 +1027,31 @@
 </section>
 <section id="learning-outcomes" class="slide level2">
 <h2>Learning Outcomes</h2>
+<p>By the end of this lecture, you’ll be able to:</p>
 <ul>
-<li>Distinguish a class (blueprint) from an object (instance) and use <code>new ClassName()</code> to create an object</li>
-<li>Access and modify an object’s state using dot notation (<code>obj.field = value</code>)</li>
-<li>Invoke an object’s behavior by calling its methods (<code>obj.method()</code>) and observe how method calls change state</li>
-<li>Create multiple independent objects from the same class and predict each object’s state after a sequence of operations</li>
-<li>Explain why grouping related fields and methods into a class leads to clearer, more organized code</li>
+<li>Explain a <em>class</em> and an <em>object</em> using the <em>table analogy</em>: the header is the class, each row is an object</li>
+<li><em>Create an object</em> with <code>new ClassName()</code></li>
+<li><em>Read and change</em> an object’s fields with <em>dot notation</em> (<code>rex.age = 3</code>)</li>
+<li><em>Call a method</em> on an object (<code>rex.birthday()</code>) and predict <em>how it changes</em> that object</li>
+<li>Create <em>several objects</em> from one class and explain why changing one <em>doesn’t change the others</em></li>
 </ul>
 </section>
 <section id="the-problem-without-objects" class="slide level2">
 <h2>The Problem Without Objects</h2>
-<p>Imagine tracking three students’ names and grades:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb1-1"><a></a><span class="bu">String</span> name0 <span class="op">=</span> <span class="st">"Alice"</span><span class="op">;</span>  <span class="dt">int</span> grade0 <span class="op">=</span> <span class="dv">88</span><span class="op">;</span></span>
-<span id="cb1-2"><a></a><span class="bu">String</span> name1 <span class="op">=</span> <span class="st">"Bob"</span><span class="op">;</span>    <span class="dt">int</span> grade1 <span class="op">=</span> <span class="dv">74</span><span class="op">;</span></span>
-<span id="cb1-3"><a></a><span class="bu">String</span> name2 <span class="op">=</span> <span class="st">"Carol"</span><span class="op">;</span>  <span class="dt">int</span> grade2 <span class="op">=</span> <span class="dv">91</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>These six variables are clearly related — but Java doesn’t know that. You can’t pass “a student” to a method. You can’t say “print student 1.”</p>
-<p><strong>The need:</strong> a way to bundle related data (and the actions on it) into one named thing.</p>
+<p>Imagine tracking three dogs:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb1-1"><a></a><span class="bu">String</span> name0 <span class="op">=</span> <span class="st">"Rex"</span><span class="op">;</span>      <span class="bu">String</span> breed0 <span class="op">=</span> <span class="st">"Lab"</span><span class="op">;</span>     <span class="dt">int</span> age0 <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb1-2"><a></a><span class="bu">String</span> name1 <span class="op">=</span> <span class="st">"Luna"</span><span class="op">;</span>     <span class="bu">String</span> breed1 <span class="op">=</span> <span class="st">"Poodle"</span><span class="op">;</span>  <span class="dt">int</span> age1 <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb1-3"><a></a><span class="bu">String</span> name2 <span class="op">=</span> <span class="st">"Biscuit"</span><span class="op">;</span>  <span class="bu">String</span> breed2 <span class="op">=</span> <span class="st">"Beagle"</span><span class="op">;</span>  <span class="dt">int</span> age2 <span class="op">=</span> <span class="dv">7</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
+<p>Nine variables. <em>We</em> know <code>name1</code>, <code>breed1</code>, and <code>age1</code> belong to the same dog, but <em>Java doesn’t</em>.</p>
+</div>
+<div class="fragment">
+<ul>
+<li class="fragment">You can’t hand “a dog” to a method; you’d have to pass <em>three separate values</em>.</li>
+<li class="fragment">If you add a fourth piece of data (say, <code>weight</code>), you have to add <em>one more variable per dog</em>.</li>
+</ul>
 <aside class="notes">
-<p>This is the same motivation as arrays, but taken further. Arrays solved “many values of the same type.” Objects solve “many related values of different types.” A student isn’t just a grade OR a name — they’re both together. OOP lets you represent that.</p>
+<p>Open with the pain, the same way the arrays lecture did. Arrays solved “many values of the same type”. Here the values have different types (String, String, int) but belong together. Ask: “how would you write a method that prints one dog?” — void printDog(String name, String breed, int age). Now add weight: every call site changes.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -234,43 +1063,209 @@
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
-<section id="everything-around-you-is-an-object" class="slide level2">
-<h2>Everything Around You Is an Object</h2>
-<p>Look around the room. Every physical thing has:</p>
+<section id="you-already-know-the-fix-a-table" class="slide level2">
+<h2>You Already Know the Fix: a Table</h2>
+<p>If you kept track of these dogs in a spreadsheet, you’d make a <strong>table</strong>:</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>name</th>
+<th>breed</th>
+<th>age</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>“Rex”</td>
+<td>“Lab”</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>“Luna”</td>
+<td>“Poodle”</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>“Biscuit”</td>
+<td>“Beagle”</td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+<div class="fragment">
 <ul>
-<li><strong>Properties</strong> — things that describe it (color, size, model, charge)</li>
-<li><strong>Behaviors</strong> — things it can do (play, charge, ring, open)</li>
+<li class="fragment">The <em>header row</em> says what every dog has: a name, a breed, an age.</li>
+<li class="fragment">Each <em>row</em> is <em>one dog</em>. Its three values stay together.</li>
+<li class="fragment">Adding a dog means <em>adding a row</em>. Adding a <code>weight</code> means <em>adding one column</em> to the header.</li>
 </ul>
+<aside class="notes">
+<p>Everyone has used a spreadsheet or at least seen a table. That’s the whole mental model for today. Pause here and make sure students agree that the table is a better way to organize the data than nine loose variables. Everything else in this lecture is “how do you write this table in Java?”</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="rows-with-buttons" class="slide level2">
+<h2>Rows With Buttons</h2>
+<p>Now imagine a <em>smart</em> table, where some cells are <strong>buttons</strong> instead of data:</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>name</th>
+<th>breed</th>
+<th>age</th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>“Rex”</td>
+<td>“Lab”</td>
+<td>3</td>
+<td>[bark]</td>
+<td>[birthday]</td>
+</tr>
+<tr class="even">
+<td>“Luna”</td>
+<td>“Poodle”</td>
+<td>1</td>
+<td>[bark]</td>
+<td>[birthday]</td>
+</tr>
+</tbody>
+</table>
+<div class="fragment">
+<ul>
+<li class="fragment">Click <em>bark</em> in Rex’s row: it prints <code>Rex says: Woof!</code></li>
+<li class="fragment">Click <em>birthday</em> in Rex’s row: <em>Rex’s age</em> changes from 3 to 4.</li>
+<li class="fragment">Luna’s row is <em>not touched</em>. A button only works on <em>the row it is in</em>.</li>
+</ul>
+</div>
+<div class="fragment">
+<p>This is exactly what an <strong>object</strong> is: a row of <em>data</em>, plus <em>buttons</em> that do something with that row’s data.</p>
+<aside class="notes">
+<p>The key idea: the button in Rex’s row doesn’t need to be told which dog to act on. It already knows — it’s sitting in Rex’s row. That will be the whole point of instance methods (Lecture 20). Ask: “if I click birthday in Luna’s row, what changes?” Answer: Luna’s age, 1 → 2. Nothing else.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="the-table-analogy" class="slide level2">
+<h2>The Table Analogy</h2>
+
+<img data-src="diags/18-table-analogy.svg" alt="A table with an orange header row: name, breed, age, bark, birthday. An arrow labeled 'header = the CLASS (written once)' points at the header. Below are three rows: &quot;Rex&quot;, &quot;Lab&quot;, 3; &quot;Luna&quot;, &quot;Poodle&quot;, 1; &quot;Biscuit&quot;, &quot;Beagle&quot;, 7. Each row ends with two blue buttons labeled bark and birthday. On the left, variable names rex, luna, and biscuit each point at their row. A bracket on the right of the three rows says 'each row = one OBJECT (as many as you want)'. Above the table, a green bracket over name, breed, and age says 'data cells = FIELDS', and a blue bracket over the two button columns says 'buttons = METHODS'." width="820" class="r-stretch"></section>
+<section class="slide level2">
+
+<table class="caption-top">
+<colgroup>
+<col style="width: 38%">
+<col style="width: 25%">
+<col style="width: 36%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>In the table</th>
+<th>In Java</th>
+<th>Dog example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Header row</td>
+<td><strong>class</strong></td>
+<td><code>Dog</code></td>
+</tr>
+<tr class="even">
+<td>One row</td>
+<td><strong>object</strong> (an <em>instance</em> of the class)</td>
+<td>Rex’s row</td>
+</tr>
+<tr class="odd">
+<td>A data cell</td>
+<td><strong>field</strong></td>
+<td><code>name</code>, <code>breed</code>, <code>age</code></td>
+</tr>
+<tr class="even">
+<td>A button</td>
+<td><strong>method</strong></td>
+<td><code>bark()</code>, <code>birthday()</code></td>
+</tr>
+<tr class="odd">
+<td>Clicking a button</td>
+<td><strong>calling a method</strong> on the object</td>
+<td><code>rex.birthday()</code></td>
+</tr>
+</tbody>
+</table>
+<div class="fragment">
+<p>The header is written <em>once</em>. You can add <em>as many rows</em> as you like, and every row has <em>the same columns</em>, filled with <em>its own values</em>.</p>
+<aside class="notes">
+<p>This is the slide to come back to whenever the vocabulary gets confusing. Students will hear “class”, “object”, “instance”, “field”, “method” for the rest of the semester; each one maps to a part of the table. “Instance” just means “one row made from this header”.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="what-would-the-header-be" class="slide level2">
+<h2>What Would the Header Be?</h2>
+<p>Practice the analogy: for each thing, what <em>columns</em> and what <em>buttons</em> would its table have?</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>Thing</th>
-<th>Properties</th>
-<th>Behaviors</th>
+<th>Data cells (fields)</th>
+<th>Buttons (methods)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>Phone</td>
 <td>brand, battery%, color</td>
-<td>call(), text(), takePicture()</td>
+<td>call(), takePicture()</td>
 </tr>
 <tr class="even">
-<td>Dog</td>
-<td>name, breed, age</td>
-<td>bark(), eat(), fetch()</td>
-</tr>
-<tr class="odd">
 <td>Bank account</td>
 <td>owner, balance</td>
 <td>deposit(), withdraw()</td>
 </tr>
+<tr class="odd">
+<td>Student</td>
+<td>name, grade, year</td>
+<td>letterGrade()</td>
+</tr>
 </tbody>
 </table>
-<p>Programming objects work the same way. A <strong>class</strong> defines the properties and behaviors. An <strong>object</strong> is one specific instance of that class.</p>
+<div class="fragment">
+<p>Each of these is a <strong>class</strong>. <em>Your</em> phone and <em>your friend’s</em> phone are two <strong>objects</strong> (two rows) of the <code>Phone</code> class.</p>
 <aside class="notes">
-<p>This is the core OOP intuition. Students should nod — they already think about the world in terms of things with properties and behaviors. The job of OOP is to let them bring that mental model directly into code. Don’t rush past this slide; it’s the entire foundation.</p>
+<p>Ask the class for one more example and build its header together on the board: a Song (title, artist, seconds / play(), skip()), a Car (make, model, miles / drive(miles)). Push them to separate “things it has” (columns) from “things it does” (buttons).</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -282,94 +1277,49 @@
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
-<section id="class-vs-object" class="slide level2">
-<h2>Class vs Object</h2>
-<div class="columns">
-<div class="column" style="width:50%;">
-<p><strong>Class = Blueprint</strong></p>
-<p>The <em>template</em> that defines what all dogs look like and can do.</p>
-<p>One blueprint exists.</p>
-<pre><code>Dog
-------
-name
-breed
-age
-------
-bark()
-birthday()</code></pre>
-</div><div class="column" style="width:50%;">
-<p><strong>Object = Instance</strong></p>
-<p>A <em>specific</em> dog built from that blueprint.</p>
-<p>Many objects can exist.</p>
-<pre><code>rex
-------
-name = "Rex"
-breed = "Lab"
-age = 3</code></pre>
-<pre><code>luna
-------
-name = "Luna"
-breed = "Poodle"
-age = 1</code></pre>
-</div></div>
-<!-- FIGURE [draw.io or excalidraw]: Left side: a single rectangle labeled "Dog CLASS (blueprint)" containing "name, breed, age / bark(), birthday()". From it, three arrows point right to three separate object boxes, each labeled "Dog OBJECT (instance)" with different name/breed/age values filled in. -->
-<aside class="notes">
-<p>The blueprint/house or cookie-cutter/cookie analogies both work here. The class is defined once. Objects (instances) are created from it as many times as needed — each one gets its own independent copy of the fields. Changing rex’s name has zero effect on luna’s name.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
+<section id="writing-the-header-in-java" class="slide level2">
+<h2>Writing the Header in Java</h2>
+<p>The header for our dog table, written in Java:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-code-line-numbers="|1|2-4|6-8|10-13"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb2-1"><a></a><span class="kw">class</span> Dog <span class="op">{</span></span>
+<span id="cb2-2"><a></a>    <span class="bu">String</span> name<span class="op">;</span></span>
+<span id="cb2-3"><a></a>    <span class="bu">String</span> breed<span class="op">;</span></span>
+<span id="cb2-4"><a></a>    <span class="dt">int</span> age<span class="op">;</span></span>
+<span id="cb2-5"><a></a></span>
+<span id="cb2-6"><a></a>    <span class="dt">void</span> <span class="fu">bark</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-7"><a></a>        IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>name <span class="op">+</span> <span class="st">" says: Woof!"</span><span class="op">);</span></span>
+<span id="cb2-8"><a></a>    <span class="op">}</span></span>
+<span id="cb2-9"><a></a></span>
+<span id="cb2-10"><a></a>    <span class="dt">void</span> <span class="fu">birthday</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-11"><a></a>        age <span class="op">=</span> age <span class="op">+</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb2-12"><a></a>        IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>name <span class="op">+</span> <span class="st">" is now "</span> <span class="op">+</span> age <span class="op">+</span> <span class="st">"!"</span><span class="op">);</span></span>
+<span id="cb2-13"><a></a>    <span class="op">}</span></span>
+<span id="cb2-14"><a></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="cookie-cutter-and-cookies" class="slide level2">
-<h2>Cookie Cutter and Cookies</h2>
-<!-- FIGURE [draw.io or excalidraw]: On the left, a dog-shaped cookie cutter labeled "Dog class". Three arrows point right to three individual dog-shaped cookies, each decorated differently (one with "name: Rex / age: 3", one with "name: Luna / age: 1", one with "name: Biscuit / age: 7"). The cutter is one; the cookies are many. -->
-<p>The <strong>cookie cutter</strong> (class) is made once.</p>
-<p>Each <strong>cookie</strong> (object) is stamped out from it — same shape, but you can decorate each one differently.</p>
-<p>Changing the decoration on one cookie does not affect the others.</p>
-<aside class="notes">
-<p>Let students sit with this image. Some will say “but I could change all the cookies by changing the cutter!” — yes, that’s what changing the class definition does. But after they’re stamped out, the cookies are independent. Runtime state changes on one object don’t bleed into others.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="a-simple-class" class="slide level2">
-<h2>A Simple Class</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb5-1"><a></a><span class="kw">class</span> Dog <span class="op">{</span></span>
-<span id="cb5-2"><a></a>    <span class="bu">String</span> name<span class="op">;</span>     <span class="co">// fields — the object's state</span></span>
-<span id="cb5-3"><a></a>    <span class="bu">String</span> breed<span class="op">;</span></span>
-<span id="cb5-4"><a></a>    <span class="dt">int</span> age<span class="op">;</span></span>
-<span id="cb5-5"><a></a></span>
-<span id="cb5-6"><a></a>    <span class="dt">void</span> <span class="fu">bark</span><span class="op">()</span> <span class="op">{</span>    <span class="co">// methods — the object's behavior</span></span>
-<span id="cb5-7"><a></a>        IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>name <span class="op">+</span> <span class="st">" says: Woof!"</span><span class="op">);</span></span>
-<span id="cb5-8"><a></a>    <span class="op">}</span></span>
-<span id="cb5-9"><a></a></span>
-<span id="cb5-10"><a></a>    <span class="dt">void</span> <span class="fu">birthday</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-11"><a></a>        age <span class="op">=</span> age <span class="op">+</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb5-12"><a></a>        IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>name <span class="op">+</span> <span class="st">" is now "</span> <span class="op">+</span> age <span class="op">+</span> <span class="st">"!"</span><span class="op">);</span></span>
-<span id="cb5-13"><a></a>    <span class="op">}</span></span>
-<span id="cb5-14"><a></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section class="slide level2">
+
 <ul>
-<li><strong>Fields</strong> (<code>name</code>, <code>breed</code>, <code>age</code>) — variables that live inside every <code>Dog</code> object</li>
-<li><strong>Methods</strong> (<code>bark</code>, <code>birthday</code>) — actions every <code>Dog</code> object can perform</li>
+<li class="fragment"><code>class Dog { ... }</code> names the table. Class names start with a <em>capital letter</em>.</li>
+<li class="fragment"><code>String name;</code>, <code>String breed;</code>, <code>int age;</code> are the <em>columns</em>: the <strong>fields</strong>. Every <code>Dog</code> row gets <em>its own</em> name, breed, and age.</li>
+<li class="fragment"><code>bark()</code> and <code>birthday()</code> are the <em>buttons</em>: the <strong>methods</strong>. Their code uses <code>name</code> and <code>age</code> <em>without being passed them</em>: they read the cells <em>of the row they’re in</em>.</li>
 </ul>
+<div class="fragment">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Note</strong></p>
+</div>
+<div class="callout-content">
+<p>Today the class is <em>given to you</em>; you’ll just <em>use</em> it. Next lecture you write your own, and Lecture 20 is all about writing the buttons.</p>
+</div>
+</div>
+</div>
 <aside class="notes">
-<p>This is the first class students see written in full. Keep it concrete: every Dog object will have its own name, breed, and age. The bark() method reads the object’s own name field — it “knows” who it is. You don’t pass the name in; the method finds it in the same object. This is state + behavior bundled together.</p>
+<p>Keep it concrete. Point at “name” inside bark(): it’s not a parameter and not a local variable — it’s the name cell of whichever row the button was clicked in. Don’t go into the syntax rules yet; that’s Lecture 19. In our files the class goes in the same file as void main(), above or below it.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -381,10 +1331,11 @@ age = 1</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
-<section id="creating-an-object" class="slide level2">
-<h2>Creating an Object</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb6-1"><a></a>Dog rex <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="creating-an-object-add-a-row" class="slide level2">
+<h2>Creating an Object: Add a Row</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb3-1"><a></a>Dog rex <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <table class="caption-top">
 <thead>
 <tr class="header">
@@ -395,7 +1346,7 @@ age = 1</code></pre>
 <tbody>
 <tr class="odd">
 <td><code>Dog</code></td>
-<td>The type — this variable holds a <code>Dog</code></td>
+<td>The type: this variable names <em>a <code>Dog</code> row</em></td>
 </tr>
 <tr class="even">
 <td><code>rex</code></td>
@@ -403,26 +1354,270 @@ age = 1</code></pre>
 </tr>
 <tr class="odd">
 <td><code>new Dog()</code></td>
-<td>Create a brand-new <code>Dog</code> object in memory</td>
+<td><em>Add a brand-new row</em> to the <code>Dog</code> table</td>
 </tr>
 </tbody>
 </table>
-<p>After this line, <code>rex</code> exists but has no name, breed, or age yet — those fields hold default values (<code>null</code>, <code>null</code>, <code>0</code>).</p>
-<div class="callout callout-note callout-titled callout-style-default">
+<div class="fragment">
+<p>You’ve seen <code>new</code> before: <code>new int[5]</code> creates a fresh array. <code>new Dog()</code> creates a fresh <code>Dog</code> object.</p>
+</div>
+</section>
+<section class="slide level2">
+
+
+<img data-src="diags/18-new-row.svg" alt="Above, the code 'Dog luna = new Dog();'. Below it is the Dog table with header name, breed, age, bark, birthday. The first row is &quot;Rex&quot;, &quot;Lab&quot;, 3 with its two buttons. A new second row, highlighted yellow, holds null, null, 0 and its own bark and birthday buttons; the variable luna points at it. A note on the right says 'new Dog() adds a brand-new row. Cells start with default values.' Under the table: 'null = &quot;no String yet&quot;' and '0 = default for int'." width="760" class="r-stretch"><div class="fragment">
+<p>A new row starts with <em>default values</em>: <code>null</code> for Strings, <code>0</code> for numbers. The buttons come <em>built in</em>.</p>
+<aside class="notes">
+<p>Every new row has the same columns and the same buttons because they all come from the same header. Default values are the same ones they saw for arrays: 0, 0.0, false, null. Technically rex holds a reference to the object (like an array variable) — mention “the variable names the row” and leave the word reference for later.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="filling-in-cells-dot-notation" class="slide level2">
+<h2>Filling In Cells: Dot Notation</h2>
+<p>Use a <strong>dot</strong> to reach into a row and pick a column:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb4-1"><a></a>Dog rex <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
+<span id="cb4-2"><a></a>rex<span class="op">.</span><span class="fu">name</span>  <span class="op">=</span> <span class="st">"Rex"</span><span class="op">;</span></span>
+<span id="cb4-3"><a></a>rex<span class="op">.</span><span class="fu">breed</span> <span class="op">=</span> <span class="st">"Lab"</span><span class="op">;</span></span>
+<span id="cb4-4"><a></a>rex<span class="op">.</span><span class="fu">age</span>   <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb4-5"><a></a></span>
+<span id="cb4-6"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>rex<span class="op">.</span><span class="fu">name</span><span class="op">);</span></span>
+<span id="cb4-7"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>rex<span class="op">.</span><span class="fu">age</span><span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
+<p><strong>Output:</strong></p>
+<pre><code>Rex
+3</code></pre>
+</div>
+</section>
+<section class="slide level2">
+
+
+<img data-src="diags/18-dot-cell.svg" alt="A Dog table with columns name, breed, age and two rows: &quot;Rex&quot;, &quot;Lab&quot;, 3 (variable rex) and &quot;Luna&quot;, &quot;Poodle&quot;, 1 (variable luna). On the right, the expression luna.age, with luna in purple and age in green, has an arrow pointing to the cell in Luna's row under age, which is highlighted and holds 1. Under luna: 'which ROW (object)'. Under age: 'which COLUMN (field)'. Above: 'the cell where they meet holds 1'." width="720" class="r-stretch"><div class="fragment">
+<p>Read <code>luna.age</code> as <em>“in luna’s row, the age column”</em>: like a spreadsheet cell address, <em>row first, then column</em>.</p>
+<aside class="notes">
+<p>Dot notation isn’t new: they’ve used word.length() and IO.println, which are the same idea — “go into this thing and find ___“. Ask: what is luna.breed? (”Poodle”). What does rex.age = 4; change? Only one cell.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="clicking-a-button-calling-a-method" class="slide level2">
+<h2>Clicking a Button: Calling a Method</h2>
+<p>Use the same dot to <em>click a button</em> in a row. Methods need <em>parentheses</em>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb6-1"><a></a>rex<span class="op">.</span><span class="fu">bark</span><span class="op">();</span></span>
+<span id="cb6-2"><a></a>rex<span class="op">.</span><span class="fu">birthday</span><span class="op">();</span></span>
+<span id="cb6-3"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>rex<span class="op">.</span><span class="fu">age</span><span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
+<p><strong>Output</strong> (with <code>rex.age</code> starting at 3):</p>
+<pre><code>Rex says: Woof!
+Rex is now 4!
+4</code></pre>
+</div>
+<div class="fragment">
+<p><code>birthday()</code> <em>changed a cell</em>: <code>rex.age</code> really is 4 now. And we <em>never passed it</em> the name or age; it found them in <em>rex’s row</em>.</p>
+</div>
+</section>
+<section class="slide level2">
+
+
+<img data-src="diags/18-click-button.svg" alt="Two tables side by side, each with columns name, age, birthday and rows rex (&quot;Rex&quot;, age) and luna (&quot;Luna&quot;, 1). Left, titled Before: Rex's age is 3, and the birthday button in Rex's row is outlined in red, with the caption 'click the birthday button in rex's row'. A red arrow labeled rex.birthday() points to the right table, titled After: Rex's age is 4 and highlighted green, Luna's age is still 1. Caption: '✓ rex's age went 3 → 4  ✓ luna's row did not change'." width="820" class="r-stretch"><aside class="notes">
+<p>This is “behavior changes state”. The method modifies the actual age cell inside rex, not a copy. Contrast with Lecture 9: a method that receives an int parameter can’t change the caller’s variable. A method called ON an object can change that object’s fields, because the fields live in the object.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="many-rows-one-header" class="slide level2">
+<h2>Many Rows, One Header</h2>
+<p>Every object has its <em>own copy</em> of every field:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb8-1"><a></a><span class="dt">void</span> <span class="fu">main</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-2"><a></a>    Dog rex <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
+<span id="cb8-3"><a></a>    rex<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Rex"</span><span class="op">;</span></span>
+<span id="cb8-4"><a></a>    rex<span class="op">.</span><span class="fu">age</span>  <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb8-5"><a></a></span>
+<span id="cb8-6"><a></a>    Dog luna <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
+<span id="cb8-7"><a></a>    luna<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Luna"</span><span class="op">;</span></span>
+<span id="cb8-8"><a></a>    luna<span class="op">.</span><span class="fu">age</span>  <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb8-9"><a></a></span>
+<span id="cb8-10"><a></a>    rex<span class="op">.</span><span class="fu">birthday</span><span class="op">();</span></span>
+<span id="cb8-11"><a></a>    IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>rex<span class="op">.</span><span class="fu">age</span><span class="op">);</span></span>
+<span id="cb8-12"><a></a>    IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>luna<span class="op">.</span><span class="fu">age</span><span class="op">);</span></span>
+<span id="cb8-13"><a></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
+<p><strong>Output:</strong></p>
+<pre><code>Rex is now 4!
+4
+1</code></pre>
+</div>
+<div class="fragment">
+<p><code>rex</code> and <code>luna</code> are <em>two rows</em> of the same table. Clicking a button in rex’s row <em>never</em> changes luna’s row.</p>
+<aside class="notes">
+<p>(The Dog class from earlier goes in the same file.) Walk through the trace: rex.birthday() prints “Rex is now 4!” (don’t forget that the method prints!) and changes rex.age to 4; luna.age is still 1. Ask for a prediction before revealing.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="quick-check" class="slide level2">
+<h2>Quick Check</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb10-1"><a></a>Dog a <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
+<span id="cb10-2"><a></a>Dog b <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
+<span id="cb10-3"><a></a>a<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Ace"</span><span class="op">;</span></span>
+<span id="cb10-4"><a></a>b<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Boo"</span><span class="op">;</span></span>
+<span id="cb10-5"><a></a>a<span class="op">.</span><span class="fu">age</span> <span class="op">=</span> <span class="dv">5</span><span class="op">;</span></span>
+<span id="cb10-6"><a></a>b<span class="op">.</span><span class="fu">age</span> <span class="op">=</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb10-7"><a></a>b<span class="op">.</span><span class="fu">birthday</span><span class="op">();</span></span>
+<span id="cb10-8"><a></a>b<span class="op">.</span><span class="fu">birthday</span><span class="op">();</span></span>
+<span id="cb10-9"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>a<span class="op">.</span><span class="fu">age</span> <span class="op">+</span> <span class="st">" "</span> <span class="op">+</span> b<span class="op">.</span><span class="fu">age</span><span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>What does this print? (Remember: <code>birthday()</code> prints too.)</p>
+<div class="fragment">
+<pre><code>Boo is now 3!
+Boo is now 4!
+5 4</code></pre>
+<p>Two clicks in <em>b’s row</em> changed <em>b’s age twice</em>. <em>a’s row</em> is untouched.</p>
+<aside class="notes">
+<p>Give students 30 seconds with a partner. The common wrong answers: “6 4” (they think both changed) and forgetting the two lines that birthday() prints.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="why-objects" class="slide level2">
+<h2>Why Objects?</h2>
+<p><strong>Without objects:</strong> loose variables that Java doesn’t know belong together.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb12-1"><a></a><span class="bu">String</span> name0 <span class="op">=</span> <span class="st">"Rex"</span><span class="op">;</span>   <span class="bu">String</span> breed0 <span class="op">=</span> <span class="st">"Lab"</span><span class="op">;</span>  <span class="dt">int</span> age0 <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb12-2"><a></a><span class="co">// ... and three more variables for every new dog</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
+<p><strong>With objects:</strong> one row per dog, and the buttons come with it.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb13-1"><a></a>Dog rex <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
+<span id="cb13-2"><a></a>rex<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Rex"</span><span class="op">;</span></span>
+<span id="cb13-3"><a></a>rex<span class="op">.</span><span class="fu">breed</span> <span class="op">=</span> <span class="st">"Lab"</span><span class="op">;</span></span>
+<span id="cb13-4"><a></a>rex<span class="op">.</span><span class="fu">age</span> <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb13-5"><a></a>rex<span class="op">.</span><span class="fu">birthday</span><span class="op">();</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="fragment">
+<ul>
+<li class="fragment"><em>Organized:</em> a dog’s data <em>stays together</em> in one object.</li>
+<li class="fragment"><em>Reusable:</em> write the header once, <em>make as many rows</em> as you need.</li>
+<li class="fragment"><em>Readable:</em> <code>rex.birthday()</code> <em>says what it means</em>.</li>
+</ul>
+<aside class="notes">
+<p>Bring it back to the opening slide. The goal is code that mirrors how we already think: “Rex has a birthday” instead of “add 1 to age0”. Next lecture: writing your own class, and a way to fill in all of a row’s cells in one line.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="common-mistakes" class="slide level2">
+<h2>Common Mistakes</h2>
+<div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
-<p><strong>Note</strong></p>
+<p><strong>Warning</strong></p>
 </div>
 <div class="callout-content">
-<p><code>new</code> is the keyword that creates an object. Every time you write <code>new ClassName()</code>, Java builds a fresh independent object.</p>
+<p><strong>Forgetting <code>new</code></strong> <code>Dog rex;</code> then <code>rex.name = "Rex";</code> is a <em>compile error</em>: <code>rex</code> doesn’t name a row yet. You must write <code>Dog rex = new Dog();</code> first.</p>
+</div>
+</div>
+</div>
+<div class="fragment">
+<div class="callout callout-warning callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Warning</strong></p>
+</div>
+<div class="callout-content">
+<p><strong>Using the class name instead of the object</strong> <code>Dog.name = "Rex";</code> is a <em>compile error</em>. The header has no values; <em>rows</em> do. Use the variable: <code>rex.name = "Rex";</code></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="slide level2">
+
+<div class="callout callout-warning callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Warning</strong></p>
+</div>
+<div class="callout-content">
+<p><strong>Forgetting the parentheses on a method</strong> <code>rex.birthday;</code> is a <em>compile error</em>. Clicking a button always needs <code>()</code>: <code>rex.birthday();</code></p>
+</div>
+</div>
+</div>
+<div class="fragment">
+<div class="callout callout-warning callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Warning</strong></p>
+</div>
+<div class="callout-content">
+<p><strong>Changing the wrong row</strong> <code>luna.birthday();</code> when you meant Rex changes <em>luna’s</em> age, not rex’s. Check <em>the name before the dot</em>.</p>
 </div>
 </div>
 </div>
 <aside class="notes">
-<p>Compare new Dog() to new int[5] — students have already seen new, just not with classes. The parallel is helpful: new creates something fresh in memory. The variable (rex) holds a reference (link) to that new object — just like arrays. This is why arrays behave like objects: they ARE objects.</p>
+<p>The first error message is “variable rex might not have been initialized”. The second is “non-static variable name cannot be referenced from a static context” — tell students that message means “you used the class name where you needed an object”.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -434,99 +1629,19 @@ age = 1</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
-<section id="setting-an-objects-state" class="slide level2">
-<h2>Setting an Object’s State</h2>
-<p>Use <strong>dot notation</strong> to access and change fields:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb7-1"><a></a>Dog rex <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
-<span id="cb7-2"><a></a>rex<span class="op">.</span><span class="fu">name</span>  <span class="op">=</span> <span class="st">"Rex"</span><span class="op">;</span></span>
-<span id="cb7-3"><a></a>rex<span class="op">.</span><span class="fu">breed</span> <span class="op">=</span> <span class="st">"Labrador"</span><span class="op">;</span></span>
-<span id="cb7-4"><a></a>rex<span class="op">.</span><span class="fu">age</span>   <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
-<span id="cb7-5"><a></a></span>
-<span id="cb7-6"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>rex<span class="op">.</span><span class="fu">name</span><span class="op">);</span>    <span class="co">// Rex</span></span>
-<span id="cb7-7"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>rex<span class="op">.</span><span class="fu">age</span><span class="op">);</span>     <span class="co">// 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The dot (<code>.</code>) means: “go into this object and find ___.”</p>
-<p><code>rex.name</code> — “the <code>name</code> field of the object that <code>rex</code> refers to.”</p>
+<section id="key-takeaways" class="slide level2">
+<h2>Key Takeaways</h2>
+<ul>
+<li class="fragment">A <strong>class</strong> is the <em>header</em> of a table: it says what columns (<em>fields</em>) and buttons (<em>methods</em>) every row has.</li>
+<li class="fragment">An <strong>object</strong> is <em>one row</em>: its own values for every field, plus the buttons.</li>
+<li class="fragment"><code>new Dog()</code> <em>adds a new row</em>, filled with <em>default values</em>.</li>
+<li class="fragment"><code>rex.age</code> is <em>“rex’s row, age column”</em>; <code>rex.age = 3;</code> <em>changes that cell</em>.</li>
+<li class="fragment"><code>rex.birthday()</code> <em>clicks a button in rex’s row</em>: it can <em>read and change rex’s cells</em>, and no other row’s.</li>
+</ul>
 <aside class="notes">
-<p>Dot notation is the fundamental syntax of OOP. Students already know obj.length() for arrays and str.length() for Strings — this is the same pattern. The dot is a selector: go into the object, find the thing named after the dot. Walk through each line and confirm what each IO.println produces.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="calling-an-objects-methods" class="slide level2">
-<h2>Calling an Object’s Methods</h2>
-<p>Use dot notation to invoke behavior:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb8-1"><a></a>rex<span class="op">.</span><span class="fu">bark</span><span class="op">();</span>       <span class="co">// Rex says: Woof!</span></span>
-<span id="cb8-2"><a></a>rex<span class="op">.</span><span class="fu">birthday</span><span class="op">();</span>   <span class="co">// Rex is now 4!</span></span>
-<span id="cb8-3"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>rex<span class="op">.</span><span class="fu">age</span><span class="op">);</span>   <span class="co">// 4 — the field actually changed!</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Methods can <strong>read and change the object’s own fields</strong> — that’s what makes them powerful.</p>
-<p><code>birthday()</code> didn’t need <code>age</code> passed as a parameter. It found <code>age</code> inside the same object.</p>
-<!-- FIGURE [draw.io or excalidraw]: A box labeled "rex (Dog object)" containing "name='Rex', breed='Lab', age=3". An arrow labeled "rex.birthday()" points into the box. Inside the box, age changes from 3 to 4. An arrow comes back out labeled "age is now 4". -->
-<aside class="notes">
-<p>This is the “behavior changes state” idea. birthday() modifies age — not a local copy, the actual field inside rex. That’s different from what primitive parameters do (deck 09). An object’s method has direct access to the object’s own state. This is what it means to bundle data and behavior together.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="multiple-independent-objects" class="slide level2">
-<h2>Multiple Independent Objects</h2>
-<p>Each object has its own <strong>separate copy</strong> of every field:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb9-1"><a></a>Dog rex  <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
-<span id="cb9-2"><a></a>rex<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Rex"</span><span class="op">;</span></span>
-<span id="cb9-3"><a></a>rex<span class="op">.</span><span class="fu">age</span>  <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
-<span id="cb9-4"><a></a></span>
-<span id="cb9-5"><a></a>Dog luna <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
-<span id="cb9-6"><a></a>luna<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Luna"</span><span class="op">;</span></span>
-<span id="cb9-7"><a></a>luna<span class="op">.</span><span class="fu">age</span>  <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb9-8"><a></a></span>
-<span id="cb9-9"><a></a>rex<span class="op">.</span><span class="fu">birthday</span><span class="op">();</span>              <span class="co">// rex's age becomes 4</span></span>
-<span id="cb9-10"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>luna<span class="op">.</span><span class="fu">age</span><span class="op">);</span>        <span class="co">// still 1 — luna is unaffected</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><code>rex</code> and <code>luna</code> are built from the same <code>Dog</code> class but are completely independent.</p>
-<!-- FIGURE [draw.io or excalidraw]: Two separate box diagrams side by side. Left: "rex" box with name='Rex', age=3→4. Right: "luna" box with name='Luna', age=1 (unchanged). A label above: "Same class, different objects, independent state." -->
-<aside class="notes">
-<p>This is the cookie image in code form. Changing rex’s age does not affect luna’s age because they are two separate objects in memory — two separate “cookies.” Walk through the exact sequence: rex.birthday() changes rex.age from 3 to 4; luna.age remains 1. Predict the output before running it.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="why-oop" class="slide level2">
-<h2>Why OOP?</h2>
-<p><strong>Without OOP:</strong></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb10-1"><a></a><span class="bu">String</span> name0 <span class="op">=</span> <span class="st">"Alice"</span><span class="op">;</span>  <span class="dt">int</span> grade0 <span class="op">=</span> <span class="dv">88</span><span class="op">;</span></span>
-<span id="cb10-2"><a></a><span class="bu">String</span> name1 <span class="op">=</span> <span class="st">"Bob"</span><span class="op">;</span>    <span class="dt">int</span> grade1 <span class="op">=</span> <span class="dv">74</span><span class="op">;</span></span>
-<span id="cb10-3"><a></a><span class="co">// ... 28 more pairs for a class of 30</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><strong>With OOP:</strong></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb11-1"><a></a>Student alice <span class="op">=</span> <span class="kw">new</span> <span class="fu">Student</span><span class="op">();</span></span>
-<span id="cb11-2"><a></a>alice<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Alice"</span><span class="op">;</span></span>
-<span id="cb11-3"><a></a>alice<span class="op">.</span><span class="fu">grade</span> <span class="op">=</span> <span class="dv">88</span><span class="op">;</span></span>
-<span id="cb11-4"><a></a><span class="co">// alice.letterGrade() — behavior comes with the data</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>OOP benefits: <strong>organization</strong> (related data and behavior live together), <strong>reuse</strong> (create as many students as you need), <strong>readability</strong> (the code mirrors the real world).</p>
-<aside class="notes">
-<p>Bring it back to the opening motivation slide. OOP isn’t a trick — it’s a way to make programs that mirror how we already think about the world. “Give me a student” is something humans understand. Writing six variables for one student is not how humans think. OOP bridges that gap.</p>
+<p>A one-slide recap students can come back to when studying. There is no textbook, so this is the page they will revisit before the test.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -541,27 +1656,159 @@ age = 1</code></pre>
 </section>
 <section id="worksheet" class="slide level2">
 <h2>Worksheet</h2>
-<ol type="1">
-<li><p>In your own words: what is the difference between a <strong>class</strong> and an <strong>object</strong>? Give a real-world example (not Dog).</p></li>
-<li><p>Given this class:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb12-1"><a></a><span class="kw">class</span> <span class="bu">Point</span> <span class="op">{</span></span>
-<span id="cb12-2"><a></a>    <span class="dt">int</span> x<span class="op">;</span></span>
-<span id="cb12-3"><a></a>    <span class="dt">int</span> y<span class="op">;</span></span>
-<span id="cb12-4"><a></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Write code in <code>main</code> that creates two <code>Point</code> objects, sets their <code>x</code> and <code>y</code> fields to different values, and prints each point’s coordinates.</p></li>
-<li><p>Add a method <code>void move(int dx, int dy)</code> to <code>Point</code> that adds <code>dx</code> to <code>x</code> and <code>dy</code> to <code>y</code>. Call it from <code>main</code> and print the result.</p></li>
-<li><p>Predict the output:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource java number-lines code-with-copy"><code class="sourceCode java"><span id="cb13-1"><a></a>Dog a <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
-<span id="cb13-2"><a></a>Dog b <span class="op">=</span> <span class="kw">new</span> <span class="fu">Dog</span><span class="op">();</span></span>
-<span id="cb13-3"><a></a>a<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Ace"</span><span class="op">;</span></span>
-<span id="cb13-4"><a></a>b<span class="op">.</span><span class="fu">name</span> <span class="op">=</span> <span class="st">"Boo"</span><span class="op">;</span></span>
-<span id="cb13-5"><a></a>a<span class="op">.</span><span class="fu">age</span> <span class="op">=</span> <span class="dv">5</span><span class="op">;</span></span>
-<span id="cb13-6"><a></a>b<span class="op">.</span><span class="fu">age</span> <span class="op">=</span> <span class="dv">2</span><span class="op">;</span></span>
-<span id="cb13-7"><a></a>a<span class="op">.</span><span class="fu">birthday</span><span class="op">();</span></span>
-<span id="cb13-8"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>a<span class="op">.</span><span class="fu">age</span><span class="op">);</span></span>
-<span id="cb13-9"><a></a>IO<span class="op">.</span><span class="fu">println</span><span class="op">(</span>b<span class="op">.</span><span class="fu">age</span><span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></li>
-<li><p><strong>Discuss:</strong> Why is it better to write <code>alice.greet()</code> than to write a standalone method <code>greet(String name, int grade)</code>? What changes when a new field is added to <code>Student</code>?</p></li>
-</ol>
+<aside class="notes">
+<p>Answers. P1: any class with ≥2 fields and ≥1 method, e.g.&nbsp;Song (title, artist, seconds / play()) with two rows. P2: Dog d = new Dog(); d.name = “Rex”; d.breed = “Lab”; d.age = 3; then three printlns. P3: two Point objects; IO.println(“(” + p.x + “,” + p.y + “)”). P4: c.increment() three times, IO.println(c.count), c.reset(), IO.println(c.count). P5: “Ace is now 6!”, then 6, then 2. P6: the parameter version needs every value passed in on every call; adding a field means changing the method and every call. alice.greet() already sees all of alice’s fields.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<p><strong>Problem 1 — Draw the table.</strong> Pick something that isn’t a dog (a song, a car, a video game character). Draw its <em>header</em> with at least <em>two data columns</em> and <em>one button</em>, then fill in <em>two rows</em>. Label which part is the <em>class</em> and which parts are <em>objects</em>.</p>
+</section>
+<section class="slide level2">
+
+<p><strong>Problem 2 — Make a row.</strong> Create a <code>Dog</code> named <code>"Rex"</code>, breed <code>"Lab"</code>, age <code>3</code>, and print each field.</p>
+<p><strong>Expected output:</strong></p>
+<pre><code>Rex
+Lab
+3</code></pre>
+<div class="jr-block" id="jr-1" data-type="java">
+  <div class="jr-toolbar">
+    <span class="jr-lang-badge" aria-hidden="true">Java</span>
+    <div style="display:flex;gap:0.5rem">
+      <button type="button" class="jr-run-btn" aria-label="Run Java code">▶ Run</button>
+      <button type="button" class="jr-stop-btn" aria-label="Stop running program" disabled="">■ Stop</button>
+    </div>
+  </div>
+  <div class="jr-editor-wrap">
+    <div id="jr-1-ace" class="jr-ace-editor" aria-label="Java source code editor">class Dog {
+    String name;
+    String breed;
+    int age;
+}
+
+void main() {
+    // create rex and fill in his cells here
+}</div>
+  </div>
+  <div class="jr-terminal">
+    <div class="jr-terminal-out" role="log" aria-live="polite" aria-label="Program terminal" tabindex="0" data-hint="Click ▶ Run — if the program asks for input, type here and press Enter"></div>
+  </div>
+</div>
+</section>
+<section class="slide level2">
+
+<p><strong>Problem 3 — Two rows.</strong> Create two <code>Point</code> objects, <code>p</code> at <em>(3, 4)</em> and <code>q</code> at <em>(-1, 7)</em>, and print each one.</p>
+<p><strong>Expected output:</strong></p>
+<pre><code>(3, 4)
+(-1, 7)</code></pre>
+<div class="jr-block" id="jr-2" data-type="java">
+  <div class="jr-toolbar">
+    <span class="jr-lang-badge" aria-hidden="true">Java</span>
+    <div style="display:flex;gap:0.5rem">
+      <button type="button" class="jr-run-btn" aria-label="Run Java code">▶ Run</button>
+      <button type="button" class="jr-stop-btn" aria-label="Stop running program" disabled="">■ Stop</button>
+    </div>
+  </div>
+  <div class="jr-editor-wrap">
+    <div id="jr-2-ace" class="jr-ace-editor" aria-label="Java source code editor">class Point {
+    int x;
+    int y;
+}
+
+void main() {
+    // your code here
+}</div>
+  </div>
+  <div class="jr-terminal">
+    <div class="jr-terminal-out" role="log" aria-live="polite" aria-label="Program terminal" tabindex="0" data-hint="Click ▶ Run — if the program asks for input, type here and press Enter"></div>
+  </div>
+</div>
+</section>
+<section class="slide level2">
+
+<p><strong>Problem 4 — Click the buttons.</strong> A <code>Counter</code> has one field, <code>count</code>, and two buttons: <code>increment()</code> adds 1, <code>reset()</code> sets it back to 0. Create a <code>Counter</code>, click <code>increment</code> <em>three times</em>, print <code>count</code>, click <code>reset</code>, and print <code>count</code> again.</p>
+<p><strong>Expected output:</strong></p>
+<pre><code>3
+0</code></pre>
+<div class="jr-block" id="jr-3" data-type="java">
+  <div class="jr-toolbar">
+    <span class="jr-lang-badge" aria-hidden="true">Java</span>
+    <div style="display:flex;gap:0.5rem">
+      <button type="button" class="jr-run-btn" aria-label="Run Java code">▶ Run</button>
+      <button type="button" class="jr-stop-btn" aria-label="Stop running program" disabled="">■ Stop</button>
+    </div>
+  </div>
+  <div class="jr-editor-wrap">
+    <div id="jr-3-ace" class="jr-ace-editor" aria-label="Java source code editor">class Counter {
+    int count;
+
+    void increment() {
+        count = count + 1;
+    }
+
+    void reset() {
+        count = 0;
+    }
+}
+
+void main() {
+    // your code here
+}</div>
+  </div>
+  <div class="jr-terminal">
+    <div class="jr-terminal-out" role="log" aria-live="polite" aria-label="Program terminal" tabindex="0" data-hint="Click ▶ Run — if the program asks for input, type here and press Enter"></div>
+  </div>
+</div>
+</section>
+<section class="slide level2">
+
+<p><strong>Problem 5 — Predict, then run.</strong> Write down what this prints, <em>then</em> run it to check.</p>
+<div class="jr-block" id="jr-4" data-type="java">
+  <div class="jr-toolbar">
+    <span class="jr-lang-badge" aria-hidden="true">Java</span>
+    <div style="display:flex;gap:0.5rem">
+      <button type="button" class="jr-run-btn" aria-label="Run Java code">▶ Run</button>
+      <button type="button" class="jr-stop-btn" aria-label="Stop running program" disabled="">■ Stop</button>
+    </div>
+  </div>
+  <div class="jr-editor-wrap">
+    <div id="jr-4-ace" class="jr-ace-editor" aria-label="Java source code editor">class Dog {
+    String name;
+    int age;
+
+    void birthday() {
+        age = age + 1;
+        IO.println(name + " is now " + age + "!");
+    }
+}
+
+void main() {
+    Dog a = new Dog();
+    Dog b = new Dog();
+    a.name = "Ace";
+    b.name = "Boo";
+    a.age = 5;
+    b.age = 2;
+    a.birthday();
+    IO.println(a.age);
+    IO.println(b.age);
+}</div>
+  </div>
+  <div class="jr-terminal">
+    <div class="jr-terminal-out" role="log" aria-live="polite" aria-label="Program terminal" tabindex="0" data-hint="Click ▶ Run — if the program asks for input, type here and press Enter"></div>
+  </div>
+</div>
+</section>
+<section class="slide level2">
+
+<p><strong>Problem 6 — Discuss.</strong> A <code>Student</code> row has a <code>greet()</code> button. Why is <code>alice.greet()</code> nicer than a standalone method <code>greet(String name, int grade)</code>? What has to change in each version when you <em>add a new field</em> to <code>Student</code>?</p>
 
 
 </section>
