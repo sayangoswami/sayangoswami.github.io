@@ -337,14 +337,13 @@ SI
 <li class="fragment"><strong>SaaS (Software as a Service)</strong> is a <strong>hotel room</strong>: <em>everything is provided</em> and maintained. You just use it.</li>
 </ul>
 </section>
-<section class="slide level2">
-
-<h3 id="where-have-you-seen-these">Where have you seen these?</h3>
+<section id="where-have-you-seen-these" class="slide level2">
+<h2>Where have you seen these?</h2>
 <ul>
 <li><strong>Google Colab</strong> is PaaS-like: you write code, and Google manages the runtime underneath it.</li>
 <li><strong>MongoDB Atlas</strong> is SaaS-like: you never configure a database server at all — you just use the database.</li>
 </ul>
-<p>. . .</p>
+<div class="fragment">
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -358,7 +357,8 @@ SI
 </div>
 </div>
 </div>
-<p>. . .</p>
+</div>
+<div class="fragment">
 <p><strong>Answer: PaaS.</strong> They bring the code; the platform (e.g.&nbsp;Heroku, Google App Engine) runs the servers, OS, and runtime for them. IaaS would make them manage the OS; SaaS would mean using someone else’s finished app instead of deploying their own.</p>
 <aside class="notes">
 <p><strong>Timing: 5 min (this slide and its sub-slide).</strong> Let students answer the callout before revealing. It’s close to Quiz 8 Q3 / Final Q48’s scenario shape (Heroku/App Engine), so it’s good rehearsal without spoiling the quiz’s exact wording.</p>
@@ -373,6 +373,7 @@ SI
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="the-three-service-models-named" class="slide level2">
 <h2>The Three Service Models, Named</h2>
@@ -479,9 +480,8 @@ SI
           display:block!important;
       }</style></aside>
 </section>
-<section class="slide level2">
-
-<h3 id="who-gets-paged-answers">Who gets paged: answers</h3>
+<section id="who-gets-paged-answers" class="slide level2">
+<h2>Who gets paged: answers</h2>
 <ul>
 <li class="fragment"><strong>(a) You.</strong> With IaaS the provider owns the hardware and networking, but the <em>OS on your VM is yours</em> to patch. If it’s unpatched, that’s on you.</li>
 <li class="fragment"><strong>(b) The provider.</strong> PaaS <em>manages the OS and runtime</em>; you only manage your code and data.</li>
@@ -578,11 +578,16 @@ SI
 <td><strong>MongoDB Atlas</strong> ← you’ve used this since Lab 9</td>
 </tr>
 <tr class="even">
-<td>Our Flask API (Dec 2)</td>
-<td>AWS Lambda + API Gateway, Google Cloud Run</td>
+<td>A small web server that answers REST requests (your capstone’s, built Dec 2)</td>
+<td>AWS Lambda, Google Cloud Run</td>
 </tr>
 </tbody>
 </table>
+<div class="fragment">
+<ul>
+<li>The last row is the <em>server side</em> of the REST APIs from Module 2: a program that waits for HTTP requests and sends back JSON. Your capstone needs one to feed its dashboard; you’ll write it on Dec 2.</li>
+</ul>
+</div>
 <div class="fragment">
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -593,12 +598,12 @@ SI
 <p><strong>Hold that thought</strong></p>
 </div>
 <div class="callout-content">
-<p>You’ve directly used one row of this table already (Atlas). Nov 30 names the pattern behind the Flask row — hold onto “AWS Lambda + API Gateway, Cloud Run” until then.</p>
+<p>You’ve directly used one row of this table already (Atlas). Nov 30 names the pattern behind the last row’s “AWS Lambda, Cloud Run” — hold onto it until then.</p>
 </div>
 </div>
 </div>
 <aside class="notes">
-<p><strong>Timing: 5 min.</strong> The concepts you’ve learned (MapReduce, DataFrames, NoSQL CRUD, REST APIs) are exactly what you’d use in industry — just with managed cloud versions standing in for the classroom infrastructure. The callout is a deliberate plant for Nov 30’s serverless slide — don’t explain the Flask row’s “Lambda” answer yet, just flag that it’s coming.</p>
+<p><strong>Timing: 5 min.</strong> The concepts you’ve learned (MapReduce, DataFrames, NoSQL CRUD, REST APIs) are exactly what you’d use in industry — just with managed cloud versions standing in for the classroom infrastructure. The callout is a deliberate plant for Nov 30’s serverless slide — don’t explain the last row’s “Lambda” answer yet, just flag that it’s coming. Don’t name or teach Flask here either: students haven’t seen it, and Dec 2 introduces it properly. “A program that waits for requests and answers with JSON” is all they need today.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -750,7 +755,7 @@ SI
 </section>
 <section id="recap-from-renting-to-running-efficiently" class="slide level2">
 <h2>Recap: From Renting to Running Efficiently</h2>
-<p>Nov 23 gave you the vocabulary for renting cloud resources.</p>
+<p>The last class gave you the vocabulary for renting cloud resources.</p>
 <div class="fragment">
 <p>Today:</p>
 <ol type="1">
@@ -818,7 +823,7 @@ SI
 <ul>
 <li class="fragment">You write a <em>single function</em>. The provider runs it <em>only when triggered</em> — an HTTP request, a file upload, a scheduled time — on infrastructure you never provision, see, or manage.</li>
 <li class="fragment">You <em>pay only for the time your function actually runs</em>, not for an idle server waiting for the next request.</li>
-<li class="fragment">Recall Nov 23’s Cloud-Native Data Services table: <em>“Our Flask API → AWS Lambda + API Gateway, Cloud Run”</em> was left unexplained on purpose. That’s exactly this — a serverless Flask deployment doesn’t run on a machine you set up; it <em>runs only when a request arrives</em>.</li>
+<li class="fragment">Recall the last class’s Cloud-Native Data Services table: <em>“A small web server that answers REST requests → AWS Lambda, Cloud Run”</em> was left unexplained on purpose. That’s exactly this — a serverless web API doesn’t run on a machine you set up; each route’s code <em>runs only when a request arrives</em>.</li>
 </ul>
 </section>
 <section class="slide level2">
@@ -832,18 +837,17 @@ SI
 <p><strong>Think about it</strong></p>
 </div>
 <div class="callout-content">
-<p>Our Flask API (Wed Dec 2) will run on one machine the whole time, whether or not anyone is hitting it. What would change, in cost and in behavior, if it ran serverless instead?</p>
+<p>The web server behind your capstone dashboard (you’ll write it Wednesday) will run on one machine — your laptop — the whole time, whether or not anyone is using it. What would change, in cost and in behavior, if it ran serverless instead?</p>
 </div>
 </div>
 </div>
-<div class="fragment">
 <ul>
 <li class="fragment"><strong>Cost:</strong> you’d pay per request. Overnight, with nobody visiting, the bill is <em>about $0</em> instead of a machine running all night.</li>
 <li class="fragment"><strong>Scaling:</strong> if the whole class opens the dashboard at once, the provider <em>runs more copies</em> automatically — autoscaling for free.</li>
 <li class="fragment"><strong>Behavior:</strong> the first request after a quiet spell is slower (a <em>cold start</em>: the provider has to load your code first), and nothing kept <em>in memory between requests</em> is guaranteed to survive — anything that must last goes in a database.</li>
 </ul>
 <aside class="notes">
-<p><strong>Timing: 4 min (this slide and its sub-slide).</strong> Closes the loop on the deliberate plant from Nov 23 — say explicitly “this is the answer to the row I left unexplained last session.” Let students guess at the callout before revealing the three bullets.</p>
+<p><strong>Timing: 4 min (this slide and its sub-slide).</strong> Closes the loop on the deliberate plant from last class — say explicitly “this is the answer to the row I left unexplained last session.” Let students guess at the callout before revealing the three bullets.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -855,7 +859,6 @@ SI
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</div>
 </section>
 <section id="bridge-one-kitchen-vs.-many-kitchen-branches" class="slide level2">
 <h2>Bridge: One Kitchen vs.&nbsp;Many Kitchen Branches</h2>
@@ -886,9 +889,8 @@ SI
 <p><strong>Monolith:</strong> the entire application — every feature — is built and deployed as a <em>single, tightly coupled unit</em>.</p>
 
 <img data-src="diags/06-monolith.svg" alt="One large orange box labeled &quot;One application · one codebase · one deployment&quot;. Inside it are three white boxes side by side, &quot;Auth&quot;, &quot;Orders&quot;, &quot;Payment&quot;, with the note &quot;parts call each other as ordinary function calls&quot;, and below them a gray box &quot;One shared database&quot;. Under the big box, in red: &quot;Change one line in Payment → rebuild and redeploy all of it&quot;." width="560" class="r-stretch"></section>
-<section class="slide level2">
-
-<h3 id="monolith-trade-offs">Monolith: trade-offs</h3>
+<section id="monolith-trade-offs" class="slide level2">
+<h2>Monolith: trade-offs</h2>
 <p>Kitchen picture: one kitchen, one staff, cooking the auth dish, the orders dish, and the payment dish in the same space — opened for business as one unit.</p>
 <ul>
 <li class="fragment">✅ <em>Simple to develop and test</em> — everything lives in one codebase, one process.</li>
@@ -915,10 +917,12 @@ SI
 <h2>Microservices: Separate Kitchen Branches</h2>
 <p><strong>Microservices:</strong> each feature is built and deployed as an <em>independent service</em>, talking to the others the same way Module 2 taught you any two machines communicate — over <em>REST APIs</em>.</p>
 
-<img data-src="diags/06-microservices.svg" alt="A gray box &quot;Client&quot; at the top with an arrow down to a violet box &quot;API Gateway&quot;. Four gray arrows fan out from the gateway to four orange service boxes in a row: &quot;Auth&quot;, &quot;Orders&quot;, &quot;Payment&quot;, &quot;Notify&quot;. Each service box says &quot;own deploy&quot; and contains a white box &quot;own DB&quot;. A red dashed arrow goes from Orders to Payment, and a red note below points at it: &quot;Orders → Payment is a REST call over the network: it can be slow, lost, or time out&quot;." width="720" class="r-stretch"></section>
-<section class="slide level2">
-
-<h3 id="microservices-advantages">Microservices: advantages</h3>
+<img data-src="diags/06-microservices.svg" alt="A gray box &quot;Client&quot; at the top with an arrow down to a violet box &quot;API Gateway&quot;. Four gray arrows fan out from the gateway to four orange service boxes in a row: &quot;Auth&quot;, &quot;Orders&quot;, &quot;Payment&quot;, &quot;Notify&quot;. Each service box says &quot;own deploy&quot; and contains a white box &quot;own DB&quot;. A red dashed arrow goes from Orders to Payment, and a red note below points at it: &quot;Orders → Payment is a REST call over the network: it can be slow, lost, or time out&quot;." width="640" class="r-stretch"><div class="fragment">
+<p>The <strong>API Gateway</strong> is the <em>single front door</em>: clients send every request there, and it forwards each one to the service that handles it, so clients never need to know how many services exist.</p>
+</div>
+</section>
+<section id="microservices-advantages" class="slide level2">
+<h2>Microservices: advantages</h2>
 <p>Kitchen picture: an Auth branch, an Order branch, a Payment branch — each its own kitchen, staff, and inventory — <em>calling each other on the phone</em> (a REST request) when one needs something from another.</p>
 <ul>
 <li class="fragment">✅ <em>Each branch scales independently</em> — autoscaling can add capacity to just the Payment branch during a sale, without touching the others.</li>
@@ -927,9 +931,8 @@ SI
 <li class="fragment">✅ A crash in one branch <em>doesn’t have to take down the rest</em> — if the Notify service dies, checkout can still work. (Note the “doesn’t <em>have</em> to”: the next slide shows how it still can.)</li>
 </ul>
 </section>
-<section class="slide level2">
-
-<h3 id="microservices-costs">Microservices: costs</h3>
+<section id="microservices-costs" class="slide level2">
+<h2>Microservices: costs</h2>
 <ul>
 <li class="fragment">❌ Every call between branches is now a <strong>network call</strong> — Module 2’s whole catalogue of failure modes (<em>lost messages, timeouts, partial failures</em>) applies to <em>every one</em> of these calls, where a monolith’s internal function calls never fail that way.</li>
 <li class="fragment">❌ <em>Many moving parts to operate</em>: finding where each service lives (service discovery), following one request across many services (distributed tracing), keeping data consistent across many separate databases — problems a monolith never had.</li>
@@ -979,15 +982,13 @@ SI
           display:block!important;
       }</style></aside>
 </section>
-<section class="slide level2">
-
-<h3 id="one-slow-branch-what-happens">One slow branch: what happens</h3>
+<section id="one-slow-branch-what-happens" class="slide level2">
+<h2>One slow branch: what happens</h2>
 
 <img data-src="diags/06-cascade.svg" alt="On the left, a column titled &quot;Waiting in line&quot; holds five requests: checkout, view orders, checkout, view orders, view orders. An arrow leads to an orange box &quot;Order service, 50 worker threads&quot; filled with red slots all labeled &quot;busy&quot; and the note &quot;…all 50 waiting on Payment&quot;. A red dashed arrow labeled &quot;no timeout&quot; goes to a gray box &quot;Payment, 10 s per call&quot;. Caption: &quot;'view orders' never touches Payment, but it can't get a thread either: one slow service has taken down a healthy one (a cascading failure)&quot;." width="760" class="r-stretch"><p>Every checkout <em>ties up an Order thread for 10 s</em>. Once 50 checkouts are waiting, the pool is used up — Module 1 Session 5’s “a task that never finishes,” now across a network. Every later request waits in line, even “view my orders.” The whole site <em>appears down</em>.</p>
 </section>
-<section class="slide level2">
-
-<h3 id="one-slow-branch-fixes">One slow branch: fixes</h3>
+<section id="one-slow-branch-fixes" class="slide level2">
+<h2>One slow branch: fixes</h2>
 <p>This is a <strong>cascading failure</strong> (from the EL5 slide). Ways to stop it:</p>
 <ul>
 <li class="fragment"><strong>Put a timeout on calls to Payment</strong> (Module 2 Session 1’s timeout problem): <em>fail fast</em> instead of waiting forever.</li>
@@ -995,7 +996,7 @@ SI
 <li class="fragment"><strong>Use separate thread pools</strong> so checkouts <em>can’t starve</em> every other kind of request.</li>
 <li class="fragment"><strong>Autoscale Payment</strong> (today’s first topic).</li>
 </ul>
-<p>. . .</p>
+<div class="fragment">
 <p>In a monolith, this would just be a slow function call. This is the “every call is now a network call” bullet made concrete.</p>
 <aside class="notes">
 <p>Students who already know the timeout fix should still see the other three: the separate-pool idea is the one that protects “view orders” even when Payment is slow <em>and</em> timeouts are long.</p>
@@ -1010,6 +1011,7 @@ SI
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="when-to-use-which" class="slide level2">
 <h2>When to Use Which</h2>
@@ -1077,6 +1079,21 @@ SI
 <p><strong>CP8 (today, last 15 minutes of class):</strong> given two system descriptions, identify monolith vs. microservices for each, and state one advantage and one disadvantage of that architecture for that specific system.</p>
 <div class="fragment">
 <p>Review before you start: the key distinguishing question is <strong>deployability</strong> — <em>can you update one part without redeploying everything?</em></p>
+</div>
+<div class="fragment">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Before Wednesday (Dec 2)</strong></p>
+</div>
+<div class="callout-content">
+<p>Bring a laptop. Wednesday you’ll write a small web server with <strong>Flask</strong> (a Python library for building REST APIs) and run it <em>on your laptop</em>, not in Colab. Try the setup steps on the Dec 2 slides “Setting Up Flask on Your Laptop” (Windows and macOS/Linux versions) beforehand, and bring any error message you get.</p>
+</div>
+</div>
+</div>
 <aside class="notes">
 <p><strong>Timing: 3 min for this review slide — the 15-min checkpoint itself follows separately.</strong> See <code>checkpoints/checkpoint_08.md</code> for the exact two graded system descriptions — don’t preview them before students start.</p>
 <style type="text/css">
@@ -1117,19 +1134,27 @@ SI
 <td>3 min</td>
 </tr>
 <tr class="even">
-<td>Flask: Module 2’s REST Vocabulary, in Code</td>
-<td>4 min</td>
+<td>What Is Flask?</td>
+<td>3 min</td>
 </tr>
 <tr class="odd">
-<td>Your First Flask Route</td>
-<td>5 min</td>
+<td>Setting Up Flask on Your Laptop (Windows / macOS / Linux)</td>
+<td>4 min</td>
 </tr>
 <tr class="even">
+<td>Your First Flask Route (+ running it, troubleshooting)</td>
+<td>5 min</td>
+</tr>
+<tr class="odd">
 <td>Flask Route Patterns</td>
 <td>6 min</td>
 </tr>
+<tr class="even">
+<td>Recap: Module 2’s REST Vocabulary, in Flask</td>
+<td>2 min</td>
+</tr>
 <tr class="odd">
-<td>Connecting Flask to MongoDB</td>
+<td>Connecting Flask to MongoDB (+ laptop vs.&nbsp;Colab)</td>
 <td>4 min</td>
 </tr>
 <tr class="even">
@@ -1162,7 +1187,7 @@ SI
 </tr>
 </tbody>
 </table>
-<p>~44 min, with some slack — this is the last content day of the semester (Dec 4 is Lab 10 + Quiz 8; Dec 7/9 are capstone work days; Dec 11 is demos). Let the closing slides run long rather than rushing them — they’re the payoff of the whole semester.</p>
+<p>~49 min, so little slack — setup only fits in 4 min if students arrive with Python and Flask already installed (announced Nov 30; see the Checkpoint 8 slide). If the room is stuck on installs, shorten the Module 2 recap table and “Remember Day One?” rather than the route slides. This is the last content day of the semester (Dec 4 is Lab 10 + Quiz 8; Dec 7/9 are capstone work days; Dec 11 is demos). Let the closing slides run long rather than rushing them — they’re the payoff of the whole semester.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1195,11 +1220,278 @@ SI
       }</style></aside>
 </div>
 </section>
-<section id="flask-module-2s-rest-vocabulary-in-code" class="slide level2">
-<h2>Flask: Module 2’s REST Vocabulary, in Code</h2>
-<p><strong>Flask</strong> is a lightweight Python web framework — small enough that a full REST API is often under 50 lines of code.</p>
+<section id="what-is-flask" class="slide level2">
+<h2>What Is Flask?</h2>
+<p>In Lab 3 your program <em>sent</em> a request to someone else’s server. A <strong>server</strong> is the program on the other end: it <em>waits for requests</em>, decides what each one is asking for, and <em>sends back a response</em>.</p>
 <div class="fragment">
-<p>Everything Flask does is Module 2’s REST anatomy, written as code instead of read off the wire:</p>
+<p><strong>Flask</strong> is a lightweight Python library for writing that server. You write ordinary Python functions; Flask does the networking:</p>
+<ul>
+<li class="fragment">it <em>listens for HTTP requests</em> on your machine;</li>
+<li class="fragment">it looks at each request’s <em>URL and verb</em> (<code>GET</code>, <code>POST</code>, …) and <em>calls the function</em> you attached to that combination;</li>
+<li class="fragment">it turns whatever your function returns into a <em>real HTTP response</em>: status code, headers, and a JSON body.</li>
+</ul>
+</div>
+<div class="fragment">
+<p>A full REST API in Flask is often under 50 lines.</p>
+<aside class="notes">
+<p><strong>Timing: 3 min.</strong> No Flask syntax yet — this slide only says what a web framework <em>does</em>, in Module 2’s terms. The syntax arrives with the first route, and the Module 2 ↔︎ Flask mapping table comes back as a recap after the route patterns, once every row of it has been seen in code.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="setting-up-flask-on-your-laptop" class="slide level2">
+<h2>Setting Up Flask on Your Laptop</h2>
+<p>Until now, all your Python ran in <strong>Colab</strong>, where packages are one <code>!pip install</code> away. A Flask server has to run <em>on your own laptop</em> (that’s where the capstone demo runs), so today you set up Python there.</p>
+<div class="fragment">
+<ul>
+<li class="fragment">You need <strong>Python 3.9 or newer</strong>. If you don’t have it, install it from <em>python.org</em>.</li>
+<li class="fragment">You’ll make a <strong>virtual environment</strong> (<code>.venv</code>): a <em>private folder of packages</em> for this project. Installing into it needs <em>no admin rights</em> and can’t break any other Python on your machine.</li>
+<li class="fragment">The commands differ slightly between <em>Windows</em> and <em>macOS/Linux</em> — pick your slide next.</li>
+</ul>
+</div>
+<div class="fragment">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Note</strong></p>
+</div>
+<div class="callout-content">
+<p>Make a new folder for today’s work (e.g.&nbsp;<code>flask-demo</code>) and open a terminal <em>in that folder</em>. On Windows: open the folder in File Explorer, then type <code>powershell</code> in the address bar and press Enter.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="setup-on-windows-powershell-or-command-prompt" class="slide level2">
+<h2>Setup on Windows (PowerShell or Command Prompt)</h2>
+<pre><code>py --version
+py -m venv .venv
+.venv\Scripts\python -m pip install flask pymongo requests plotly pandas</code></pre>
+<ul>
+<li class="fragment"><code>py</code> is the <em>Python launcher</em> that the python.org installer adds. When installing, tick <strong>“Add python.exe to PATH”</strong>.</li>
+<li class="fragment">If <code>py</code> isn’t found but <code>python --version</code> works, use <code>python</code> in place of <code>py</code> everywhere.</li>
+<li class="fragment">If typing <code>python</code> <em>opens the Microsoft Store</em> instead, Python isn’t installed yet — use the python.org installer.</li>
+<li class="fragment">We call <code>.venv\Scripts\python</code> <em>directly</em> instead of “activating” the environment, which avoids PowerShell’s script-permission errors.</li>
+</ul>
+</section>
+<section id="setup-on-macos-linux-terminal" class="slide level2">
+<h2>Setup on macOS / Linux (Terminal)</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a></a><span class="ex">python3</span> <span class="at">--version</span></span>
+<span id="cb2-2"><a></a><span class="ex">python3</span> <span class="at">-m</span> venv .venv</span>
+<span id="cb2-3"><a></a><span class="ex">.venv/bin/python</span> <span class="at">-m</span> pip install flask pymongo requests plotly pandas</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment">Use <code>python3</code>, not <code>python</code> — on many Macs <code>python</code> <em>doesn’t exist</em> or is an old version.</li>
+<li class="fragment">On a fresh Mac, <code>python3</code> may offer to <em>install developer tools</em>: accept, or install Python from python.org instead.</li>
+<li class="fragment">On Ubuntu/Debian, if <code>venv</code> fails, run <code>sudo apt install python3-venv</code> first.</li>
+</ul>
+<div class="fragment">
+<p>Either way, the last command installs everything for <em>today and the capstone</em> (<code>plotly</code> and <code>pandas</code> are for its dashboard).</p>
+<aside class="notes">
+<p><strong>Timing: 4 min for the three setup slides</strong> — only if students arrive set up. Announce on Nov 30 (the Checkpoint 8 slide has a reminder) that they should try these steps before class and come with any error message. Walk the room during the first route if people are stuck; pair a stuck student with a neighbour rather than debugging installs from the front. Students without a working laptop can use a classroom desktop (the capstone README allows this). Calling the venv’s <code>python</code> directly is deliberate: <code>Activate.ps1</code> fails on many student Windows machines with an execution-policy error, and the direct path behaves identically in PowerShell, cmd, and bash.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="your-first-flask-route" class="slide level2">
+<h2>Your First Flask Route</h2>
+<p>Save this as <code>app.py</code> in your folder:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a></a><span class="im">from</span> flask <span class="im">import</span> Flask, jsonify</span>
+<span id="cb3-2"><a></a>app <span class="op">=</span> Flask(<span class="va">__name__</span>)</span>
+<span id="cb3-3"><a></a></span>
+<span id="cb3-4"><a></a><span class="at">@app.route</span>(<span class="st">"/hello"</span>)</span>
+<span id="cb3-5"><a></a><span class="kw">def</span> hello():</span>
+<span id="cb3-6"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"message"</span>: <span class="st">"Hello, World!"</span>})</span>
+<span id="cb3-7"><a></a></span>
+<span id="cb3-8"><a></a><span class="at">@app.route</span>(<span class="st">"/users/&lt;int:user_id&gt;"</span>)</span>
+<span id="cb3-9"><a></a><span class="kw">def</span> get_user(user_id):</span>
+<span id="cb3-10"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"id"</span>: user_id, <span class="st">"name"</span>: <span class="st">"Alice"</span>})</span>
+<span id="cb3-11"><a></a></span>
+<span id="cb3-12"><a></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb3-13"><a></a>    app.run(debug<span class="op">=</span><span class="va">True</span>, port<span class="op">=</span><span class="dv">5000</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><code>@app.route("/hello")</code> is a <strong>decorator</strong>: it <em>wraps the function right below it</em>. Read it as “whenever a request arrives at <code>/hello</code>, call this function and send back what it returns.”</li>
+<li class="fragment"><code>&lt;int:user_id&gt;</code> <em>captures part of the path</em> as an argument — a request to <code>/users/42</code> calls <code>get_user(42)</code>.</li>
+</ul>
+</section>
+<section id="running-it" class="slide level2">
+<h2>Running it</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Windows</th>
+<th>macOS / Linux</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.venv\Scripts\python app.py</code></td>
+<td><code>.venv/bin/python app.py</code></td>
+</tr>
+</tbody>
+</table>
+<p>Among the lines the terminal prints:</p>
+<pre><code> * Running on http://127.0.0.1:5000
+Press CTRL+C to quit
+ * Debugger is active!</code></pre>
+<div class="fragment">
+<ul>
+<li>The server <em>keeps running</em> and the terminal stays busy — that’s normal. <em>Ctrl+C</em> stops it (on every OS).</li>
+<li><code>127.0.0.1</code>, also called <strong><code>localhost</code></strong>, means <em>this machine</em>: only your own browser can reach the server.</li>
+</ul>
+</div>
+</section>
+<section id="running-it-what-you-see" class="slide level2">
+<h2>Running it: what you see</h2>
+<p>Visit <code>http://localhost:5000/hello</code> and <code>http://localhost:5000/users/42</code> in a browser:</p>
+<pre><code>{
+  "message": "Hello, World!"
+}</code></pre>
+<pre><code>{
+  "id": 42,
+  "name": "Alice"
+}</code></pre>
+</section>
+<section id="running-it-what-just-happened" class="slide level2">
+<h2>Running it: what just happened</h2>
+<ul>
+<li class="fragment"><code>jsonify(...)</code> turned a Python dict into a <em>real HTTP response</em>: a JSON body, status <code>200</code>, and the header <code>Content-Type: application/json</code> set for you.</li>
+<li class="fragment"><code>debug=True</code> starts a <em>development server</em> that <em>reloads automatically</em> when you save the file, and shows a detailed error page when a route crashes. Never use it for a real public site.</li>
+<li class="fragment">A request to <code>/users/abc</code> gets a <strong><code>404 Not Found</code></strong> — <code>abc</code> isn’t an <code>int</code>, so no route matches.</li>
+</ul>
+</section>
+<section id="if-it-doesnt-start" class="slide level2">
+<h2>If it doesn’t start</h2>
+<ul>
+<li class="fragment"><strong><code>ModuleNotFoundError: No module named 'flask'</code></strong> — you ran a <em>different</em> Python. Run it with the venv’s Python, exactly as on the previous slide.</li>
+<li class="fragment"><strong>macOS: “Address already in use”</strong>, or the browser shows <em>403 Forbidden</em> — macOS’s <em>AirPlay Receiver</em> uses port 5000. Turn it off (System Settings → General → AirDrop &amp; Handoff), or use <code>port=5001</code> in <code>app.run</code> and in the URL.</li>
+<li class="fragment"><strong>Windows: a firewall pop-up</strong> on the first run — your browser on the same machine works either way; you can click <em>Cancel</em>.</li>
+<li class="fragment"><strong>“This site can’t be reached”</strong> — the server isn’t running (check the terminal for an error), or the URL is missing <code>:5000</code>.</li>
+</ul>
+<aside class="notes">
+<p><strong>Timing: 5 min (the code slide and its sub-slides, plus troubleshooting as needed).</strong> The decorator explanation is genuinely new depth for this audience — don’t assume “decorator” is a familiar Python concept, spell it out plainly as “wraps the function below it.” Ask students to predict the browser output before revealing it. With <code>debug=True</code> Flask pretty-prints the JSON as shown; without it, the same JSON comes back on one line. The <code>debug=True</code> bullet is Final Q60; the Content-Type detail is Final Q58 / Quiz 8 Q10. The troubleshooting slide is for study afterwards and for the room while you circulate — don’t read it out unless several students hit the same error. Flask itself prints the AirPlay hint when port 5000 is taken on a Mac.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="flask-route-patterns-query-parameters" class="slide level2">
+<h2>Flask Route Patterns: Query Parameters</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a></a><span class="im">from</span> flask <span class="im">import</span> request</span>
+<span id="cb7-2"><a></a></span>
+<span id="cb7-3"><a></a><span class="co"># GET /search?q=python&amp;limit=5</span></span>
+<span id="cb7-4"><a></a><span class="at">@app.route</span>(<span class="st">"/search"</span>)</span>
+<span id="cb7-5"><a></a><span class="kw">def</span> search():</span>
+<span id="cb7-6"><a></a>    q     <span class="op">=</span> request.args.get(<span class="st">"q"</span>, <span class="st">""</span>)</span>
+<span id="cb7-7"><a></a>    limit <span class="op">=</span> <span class="bu">int</span>(request.args.get(<span class="st">"limit"</span>, <span class="dv">10</span>))</span>
+<span id="cb7-8"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"query"</span>: q, <span class="st">"limit"</span>: limit, <span class="st">"results"</span>: []})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><code>request</code> is the <em>request currently being handled</em>; Flask fills it in for you on each call.</li>
+<li class="fragment"><code>request.args.get(name, default)</code> reads a <em>query parameter</em> — the part of the URL after <code>?</code>.</li>
+<li class="fragment">Query parameters always arrive as <em>strings</em>, so <code>int(...)</code> converts <code>limit</code>.</li>
+</ul>
+<div class="fragment">
+<p><code>GET /search?q=python&amp;limit=5</code> returns <code>{"limit": 5, "query": "python", "results": []}</code> — Flask sorts the keys alphabetically by default.</p>
+</div>
+</section>
+<section id="flask-route-patterns-post-with-a-json-body" class="slide level2">
+<h2>Flask Route Patterns: POST with a JSON Body</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a></a><span class="at">@app.route</span>(<span class="st">"/users"</span>, methods<span class="op">=</span>[<span class="st">"POST"</span>])</span>
+<span id="cb8-2"><a></a><span class="kw">def</span> create_user():</span>
+<span id="cb8-3"><a></a>    data <span class="op">=</span> request.get_json()        <span class="co"># or: request.json</span></span>
+<span id="cb8-4"><a></a>    name <span class="op">=</span> data[<span class="st">"name"</span>]</span>
+<span id="cb8-5"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"created"</span>: name}), <span class="dv">201</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><code>methods=["POST"]</code> is Module 2’s <code>POST</code> verb, named explicitly — <em>without it, a route only accepts <code>GET</code></em>.</li>
+<li class="fragment"><code>request.get_json()</code> (or its shorthand <code>request.json</code>) <em>reads the request’s JSON body</em> — the counterpart to <code>jsonify()</code> on the way out.</li>
+<li class="fragment"><code>, 201</code> returns status <strong>201 Created</strong> — chosen deliberately instead of the default <code>200</code>.</li>
+</ul>
+</section>
+<section id="trying-the-post-route" class="slide level2">
+<h2>Trying the POST route</h2>
+<p>A browser’s address bar can only send <code>GET</code>. To send a <code>POST</code>, save this as <code>try_post.py</code> and run it <em>in a second terminal</em> (same folder, same venv command), while the server keeps running in the first:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a></a><span class="im">import</span> requests</span>
+<span id="cb9-2"><a></a></span>
+<span id="cb9-3"><a></a>r <span class="op">=</span> requests.post(<span class="st">"http://localhost:5000/users"</span>, json<span class="op">=</span>{<span class="st">"name"</span>: <span class="st">"Ada"</span>})</span>
+<span id="cb9-4"><a></a><span class="bu">print</span>(r.status_code, r.json())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
+<p>Output:</p>
+<pre><code>201 {'created': 'Ada'}</code></pre>
+<p><code>json=...</code> sends the dict as a JSON body <em>and</em> sets <code>Content-Type: application/json</code> — which <code>request.get_json()</code> on the server requires.</p>
+<aside class="notes">
+<p>We use a Python client script rather than <code>curl</code> on purpose: the usual <code>curl -X POST ... -d '{"name": "Ada"}'</code> one-liner breaks on Windows (cmd doesn’t accept the single quotes; in Windows PowerShell 5.1 <code>curl</code> is an alias for <code>Invoke-WebRequest</code> with different flags). The <code>requests</code> script behaves the same on every OS and was installed with Flask during setup.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="flask-route-patterns-get-and-post-on-one-url" class="slide level2">
+<h2>Flask Route Patterns: GET and POST on One URL</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a></a>notes <span class="op">=</span> []</span>
+<span id="cb11-2"><a></a></span>
+<span id="cb11-3"><a></a><span class="at">@app.route</span>(<span class="st">"/notes"</span>, methods<span class="op">=</span>[<span class="st">"GET"</span>, <span class="st">"POST"</span>])</span>
+<span id="cb11-4"><a></a><span class="kw">def</span> handle_notes():</span>
+<span id="cb11-5"><a></a>    <span class="cf">if</span> request.method <span class="op">==</span> <span class="st">"POST"</span>:</span>
+<span id="cb11-6"><a></a>        notes.append(request.json[<span class="st">"text"</span>])</span>
+<span id="cb11-7"><a></a>        <span class="cf">return</span> jsonify({<span class="st">"count"</span>: <span class="bu">len</span>(notes)}), <span class="dv">201</span></span>
+<span id="cb11-8"><a></a>    <span class="cf">return</span> jsonify(notes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment">One route can accept <em>several verbs</em>: list them all in <code>methods=[...]</code>.</li>
+<li class="fragment"><code>request.method</code> tells you <em>which verb arrived</em>, so one function can do both jobs.</li>
+<li class="fragment"><code>POST /notes</code> with <code>{"text": "hi"}</code> → <code>201</code>, <code>{"count": 1}</code>. Then <code>GET /notes</code> → <code>200</code>, <code>["hi"]</code>.</li>
+</ul>
+<aside class="notes">
+<p><strong>Timing: 6 min across the route-pattern slides.</strong> Point at each line and name which Module 2 concept it’s implementing — the whole point is “no new ideas, just syntax for old ones.” The multi-method slide is Final Q57 / Quiz 8 Q10; <code>request.json</code> is Final Q60. Students can test the <code>POST /notes</code> call by changing the URL and body in <code>try_post.py</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="recap-module-2s-rest-vocabulary-in-flask" class="slide level2">
+<h2>Recap: Module 2’s REST Vocabulary, in Flask</h2>
+<p>Everything you just wrote is Module 2’s REST anatomy, written as code instead of read off the wire:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -1231,132 +1523,7 @@ SI
 </tbody>
 </table>
 <aside class="notes">
-<p><strong>Timing: 4 min.</strong> Walk this table before showing any code — the goal is “you already know all of this conceptually, Flask is just the syntax,” not introducing REST as new material.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</div>
-</section>
-<section id="your-first-flask-route" class="slide level2">
-<h2>Your First Flask Route</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a></a><span class="im">from</span> flask <span class="im">import</span> Flask, jsonify</span>
-<span id="cb1-2"><a></a>app <span class="op">=</span> Flask(<span class="va">__name__</span>)</span>
-<span id="cb1-3"><a></a></span>
-<span id="cb1-4"><a></a><span class="at">@app.route</span>(<span class="st">"/hello"</span>)</span>
-<span id="cb1-5"><a></a><span class="kw">def</span> hello():</span>
-<span id="cb1-6"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"message"</span>: <span class="st">"Hello, World!"</span>})</span>
-<span id="cb1-7"><a></a></span>
-<span id="cb1-8"><a></a><span class="at">@app.route</span>(<span class="st">"/users/&lt;int:user_id&gt;"</span>)</span>
-<span id="cb1-9"><a></a><span class="kw">def</span> get_user(user_id):</span>
-<span id="cb1-10"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"id"</span>: user_id, <span class="st">"name"</span>: <span class="st">"Alice"</span>})</span>
-<span id="cb1-11"><a></a></span>
-<span id="cb1-12"><a></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
-<span id="cb1-13"><a></a>    app.run(debug<span class="op">=</span><span class="va">True</span>, port<span class="op">=</span><span class="dv">5000</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li class="fragment"><code>@app.route("/hello")</code> is a <strong>decorator</strong>: it <em>wraps the function right below it</em>. Read it as “whenever a request arrives at <code>/hello</code>, call this function and send back what it returns.”</li>
-<li class="fragment"><code>&lt;int:user_id&gt;</code> <em>captures part of the path</em> as an argument — a request to <code>/users/42</code> calls <code>get_user(42)</code>.</li>
-</ul>
-</section>
-<section class="slide level2">
-
-<h3 id="running-it">Running it</h3>
-<p>Save as <code>app.py</code> and run <code>python app.py</code>. Among the lines the terminal prints:</p>
-<pre><code> * Running on http://127.0.0.1:5000
- * Debugger is active!</code></pre>
-<p>. . .</p>
-<p>Visit <code>http://localhost:5000/hello</code> and <code>http://localhost:5000/users/42</code> in a browser:</p>
-<pre><code>{
-  "message": "Hello, World!"
-}</code></pre>
-<pre><code>{
-  "id": 42,
-  "name": "Alice"
-}</code></pre>
-</section>
-<section class="slide level2">
-
-<h3 id="running-it-what-just-happened">Running it: what just happened</h3>
-<ul>
-<li class="fragment"><code>jsonify(...)</code> turned a Python dict into a <em>real HTTP response</em>: a JSON body, status <code>200</code>, and the header <code>Content-Type: application/json</code> set for you.</li>
-<li class="fragment"><code>debug=True</code> starts a <em>development server</em> that <em>reloads automatically</em> when you save the file, and shows a detailed error page when a route crashes. Never use it for a real public site.</li>
-<li class="fragment">A request to <code>/users/abc</code> gets a <strong><code>404 Not Found</code></strong> — <code>abc</code> isn’t an <code>int</code>, so no route matches.</li>
-</ul>
-<aside class="notes">
-<p><strong>Timing: 5 min (the code slide and its two sub-slides).</strong> The decorator explanation is genuinely new depth for this audience — don’t assume “decorator” is a familiar Python concept, spell it out plainly as “wraps the function below it.” Ask students to predict the browser output before revealing it. With <code>debug=True</code> Flask pretty-prints the JSON as shown; without it, the same JSON comes back on one line. The <code>debug=True</code> bullet is Final Q60; the Content-Type detail is Final Q58 / Quiz 8 Q10.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="flask-route-patterns-query-parameters" class="slide level2">
-<h2>Flask Route Patterns: Query Parameters</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a></a><span class="im">from</span> flask <span class="im">import</span> request</span>
-<span id="cb5-2"><a></a></span>
-<span id="cb5-3"><a></a><span class="co"># GET /search?q=python&amp;limit=5</span></span>
-<span id="cb5-4"><a></a><span class="at">@app.route</span>(<span class="st">"/search"</span>)</span>
-<span id="cb5-5"><a></a><span class="kw">def</span> search():</span>
-<span id="cb5-6"><a></a>    q     <span class="op">=</span> request.args.get(<span class="st">"q"</span>, <span class="st">""</span>)</span>
-<span id="cb5-7"><a></a>    limit <span class="op">=</span> <span class="bu">int</span>(request.args.get(<span class="st">"limit"</span>, <span class="dv">10</span>))</span>
-<span id="cb5-8"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"query"</span>: q, <span class="st">"limit"</span>: limit, <span class="st">"results"</span>: []})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li class="fragment"><code>request.args.get(name, default)</code> reads a <em>query parameter</em> — the part of the URL after <code>?</code>.</li>
-<li class="fragment">Query parameters always arrive as <em>strings</em>, so <code>int(...)</code> converts <code>limit</code>.</li>
-</ul>
-<div class="fragment">
-<p><code>GET /search?q=python&amp;limit=5</code> returns <code>{"limit": 5, "query": "python", "results": []}</code> — Flask sorts the keys alphabetically by default.</p>
-</div>
-</section>
-<section id="flask-route-patterns-post-with-a-json-body" class="slide level2">
-<h2>Flask Route Patterns: POST with a JSON Body</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a></a><span class="at">@app.route</span>(<span class="st">"/users"</span>, methods<span class="op">=</span>[<span class="st">"POST"</span>])</span>
-<span id="cb6-2"><a></a><span class="kw">def</span> create_user():</span>
-<span id="cb6-3"><a></a>    data <span class="op">=</span> request.get_json()        <span class="co"># or: request.json</span></span>
-<span id="cb6-4"><a></a>    name <span class="op">=</span> data[<span class="st">"name"</span>]</span>
-<span id="cb6-5"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"created"</span>: name}), <span class="dv">201</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li class="fragment"><code>methods=["POST"]</code> is Module 2’s <code>POST</code> verb, named explicitly — <em>without it, a route only accepts <code>GET</code></em>.</li>
-<li class="fragment"><code>request.get_json()</code> (or its shorthand <code>request.json</code>) <em>reads the request’s JSON body</em> — the counterpart to <code>jsonify()</code> on the way out.</li>
-<li class="fragment"><code>, 201</code> returns status <strong>201 Created</strong> — chosen deliberately instead of the default <code>200</code>.</li>
-</ul>
-<div class="fragment">
-<p>Try it from a terminal:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a></a><span class="ex">curl</span> <span class="at">-X</span> POST http://localhost:5000/users <span class="dt">\</span></span>
-<span id="cb7-2"><a></a>     <span class="at">-H</span> <span class="st">"Content-Type: application/json"</span> <span class="at">-d</span> <span class="st">'{"name": "Ada"}'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Response: status <code>201</code>, body <code>{"created": "Ada"}</code>.</p>
-</div>
-</section>
-<section id="flask-route-patterns-get-and-post-on-one-url" class="slide level2">
-<h2>Flask Route Patterns: GET and POST on One URL</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a></a>notes <span class="op">=</span> []</span>
-<span id="cb8-2"><a></a></span>
-<span id="cb8-3"><a></a><span class="at">@app.route</span>(<span class="st">"/notes"</span>, methods<span class="op">=</span>[<span class="st">"GET"</span>, <span class="st">"POST"</span>])</span>
-<span id="cb8-4"><a></a><span class="kw">def</span> handle_notes():</span>
-<span id="cb8-5"><a></a>    <span class="cf">if</span> request.method <span class="op">==</span> <span class="st">"POST"</span>:</span>
-<span id="cb8-6"><a></a>        notes.append(request.json[<span class="st">"text"</span>])</span>
-<span id="cb8-7"><a></a>        <span class="cf">return</span> jsonify({<span class="st">"count"</span>: <span class="bu">len</span>(notes)}), <span class="dv">201</span></span>
-<span id="cb8-8"><a></a>    <span class="cf">return</span> jsonify(notes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li class="fragment">One route can accept <em>several verbs</em>: list them all in <code>methods=[...]</code>.</li>
-<li class="fragment"><code>request.method</code> tells you <em>which verb arrived</em>, so one function can do both jobs.</li>
-<li class="fragment"><code>POST /notes</code> with <code>{"text": "hi"}</code> → <code>201</code>, <code>{"count": 1}</code>. Then <code>GET /notes</code> → <code>200</code>, <code>["hi"]</code>.</li>
-</ul>
-<aside class="notes">
-<p><strong>Timing: 6 min across the three route-pattern slides.</strong> Point at each line and name which Module 2 concept it’s implementing — the whole point is “no new ideas, just syntax for old ones.” The multi-method slide is Final Q57 / Quiz 8 Q10; <code>request.json</code> is Final Q60. Note: <code>request.json</code> and <code>get_json()</code> expect the client to send <code>Content-Type: application/json</code> — that’s why the curl command sets it.</p>
+<p><strong>Timing: 2 min.</strong> This table used to open the session; it now comes after the code, so every row points back at something students have just typed. Land it as “you already knew all of this — Flask is just the syntax.”</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1371,26 +1538,25 @@ SI
 </section>
 <section id="connecting-flask-to-mongodb" class="slide level2">
 <h2>Connecting Flask to MongoDB</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a></a><span class="im">from</span> flask <span class="im">import</span> Flask, jsonify</span>
-<span id="cb9-2"><a></a><span class="im">from</span> pymongo <span class="im">import</span> MongoClient</span>
-<span id="cb9-3"><a></a></span>
-<span id="cb9-4"><a></a>app    <span class="op">=</span> Flask(<span class="va">__name__</span>)</span>
-<span id="cb9-5"><a></a>client <span class="op">=</span> MongoClient(<span class="st">"mongodb+srv://..."</span>)</span>
-<span id="cb9-6"><a></a>db     <span class="op">=</span> client[<span class="st">"mydb"</span>]</span>
-<span id="cb9-7"><a></a></span>
-<span id="cb9-8"><a></a><span class="at">@app.route</span>(<span class="st">"/employees"</span>)</span>
-<span id="cb9-9"><a></a><span class="kw">def</span> get_employees():</span>
-<span id="cb9-10"><a></a>    docs <span class="op">=</span> <span class="bu">list</span>(db[<span class="st">"employees"</span>].find({}, {<span class="st">"_id"</span>: <span class="dv">0</span>}))</span>
-<span id="cb9-11"><a></a>    <span class="cf">return</span> jsonify(docs)</span>
-<span id="cb9-12"><a></a></span>
-<span id="cb9-13"><a></a><span class="at">@app.route</span>(<span class="st">"/employees/&lt;dept&gt;"</span>)</span>
-<span id="cb9-14"><a></a><span class="kw">def</span> get_by_dept(dept):</span>
-<span id="cb9-15"><a></a>    docs <span class="op">=</span> <span class="bu">list</span>(db[<span class="st">"employees"</span>].find({<span class="st">"dept"</span>: dept}, {<span class="st">"_id"</span>: <span class="dv">0</span>}))</span>
-<span id="cb9-16"><a></a>    <span class="cf">return</span> jsonify(docs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a></a><span class="im">from</span> flask <span class="im">import</span> Flask, jsonify</span>
+<span id="cb12-2"><a></a><span class="im">from</span> pymongo <span class="im">import</span> MongoClient</span>
+<span id="cb12-3"><a></a></span>
+<span id="cb12-4"><a></a>app    <span class="op">=</span> Flask(<span class="va">__name__</span>)</span>
+<span id="cb12-5"><a></a>client <span class="op">=</span> MongoClient(<span class="st">"mongodb+srv://..."</span>)</span>
+<span id="cb12-6"><a></a>db     <span class="op">=</span> client[<span class="st">"mydb"</span>]</span>
+<span id="cb12-7"><a></a></span>
+<span id="cb12-8"><a></a><span class="at">@app.route</span>(<span class="st">"/employees"</span>)</span>
+<span id="cb12-9"><a></a><span class="kw">def</span> get_employees():</span>
+<span id="cb12-10"><a></a>    docs <span class="op">=</span> <span class="bu">list</span>(db[<span class="st">"employees"</span>].find({}, {<span class="st">"_id"</span>: <span class="dv">0</span>}))</span>
+<span id="cb12-11"><a></a>    <span class="cf">return</span> jsonify(docs)</span>
+<span id="cb12-12"><a></a></span>
+<span id="cb12-13"><a></a><span class="at">@app.route</span>(<span class="st">"/employees/&lt;dept&gt;"</span>)</span>
+<span id="cb12-14"><a></a><span class="kw">def</span> get_by_dept(dept):</span>
+<span id="cb12-15"><a></a>    docs <span class="op">=</span> <span class="bu">list</span>(db[<span class="st">"employees"</span>].find({<span class="st">"dept"</span>: dept}, {<span class="st">"_id"</span>: <span class="dv">0</span>}))</span>
+<span id="cb12-16"><a></a>    <span class="cf">return</span> jsonify(docs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section class="slide level2">
-
-<h3 id="connecting-flask-to-mongodb-whats-new">Connecting Flask to MongoDB: what’s new</h3>
+<section id="connecting-flask-to-mongodb-whats-new" class="slide level2">
+<h2>Connecting Flask to MongoDB: what’s new</h2>
 <ul>
 <li class="fragment">Same <code>MongoClient</code> and <code>.find(filter, projection)</code> syntax from Lab 9 — <em>nothing new there</em>.</li>
 <li class="fragment"><code>{"_id": 0}</code> is a <em>projection</em> that leaves out MongoDB’s auto-generated <code>_id</code> field, which <code>jsonify</code> can’t convert to JSON.</li>
@@ -1398,6 +1564,16 @@ SI
 <li class="fragment">Flask doesn’t connect to any database by itself — <em>you</em> write the connection code, as above.</li>
 <li class="fragment">This is exactly the pattern your capstone’s <code>flask_app.py</code> uses: <code>list(db[COL1].find({}, {"_id": 0}))</code>.</li>
 </ul>
+</section>
+<section id="connecting-from-your-laptop-instead-of-colab" class="slide level2">
+<h2>Connecting from your laptop instead of Colab</h2>
+<p>In Lab 9, <code>pymongo</code> ran in Colab. Now it runs on your laptop, which can fail in two new ways:</p>
+<ul>
+<li class="fragment"><strong>Timeout connecting to the cluster:</strong> Atlas only accepts <em>IP addresses on its list</em>. In Atlas → <em>Network Access</em>, add your current IP (or <code>0.0.0.0/0</code>, as Lab 9 allowed).</li>
+<li class="fragment"><strong>macOS: <code>CERTIFICATE_VERIFY_FAILED</code>:</strong> Python from python.org ships <em>without its certificates set up</em>. Open <em>Applications → Python 3.x</em> and double-click <strong>Install Certificates.command</strong>, then try again.</li>
+</ul>
+<div class="fragment">
+<p>The connection string itself is the same one you used in Lab 9: Atlas → your cluster → <em>Connect → Drivers → Python</em>.</p>
 <aside class="notes">
 <p><strong>Timing: 4 min (code + sub-slide).</strong> Say plainly: “this slide is the shape of your capstone’s endpoints, just with different collection names and filters.” The “Flask doesn’t connect to a database by itself” bullet is a distractor in Final Q60 and Quiz 8 Q10.</p>
 <style type="text/css">
@@ -1411,6 +1587,7 @@ SI
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="pause-discuss-why-does-this-route-fail" class="slide level2">
 <h2>Pause &amp; Discuss: Why Does This Route Fail?</h2>
@@ -1424,10 +1601,10 @@ SI
 </div>
 <div class="callout-content">
 <p>A classmate writes this capstone endpoint:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a></a><span class="at">@app.route</span>(<span class="st">"/top-movies"</span>)</span>
-<span id="cb10-2"><a></a><span class="kw">def</span> top_movies():</span>
-<span id="cb10-3"><a></a>    docs <span class="op">=</span> db[<span class="st">"top_movies"</span>].find({}, {<span class="st">"_id"</span>: <span class="dv">0</span>})</span>
-<span id="cb10-4"><a></a>    <span class="cf">return</span> jsonify(docs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a></a><span class="at">@app.route</span>(<span class="st">"/top-movies"</span>)</span>
+<span id="cb13-2"><a></a><span class="kw">def</span> top_movies():</span>
+<span id="cb13-3"><a></a>    docs <span class="op">=</span> db[<span class="st">"top_movies"</span>].find({}, {<span class="st">"_id"</span>: <span class="dv">0</span>})</span>
+<span id="cb13-4"><a></a>    <span class="cf">return</span> jsonify(docs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ol type="1">
 <li>It crashes when you open it in a browser. Why?</li>
 <li>Once that’s fixed, a teammate sends it a <code>POST</code> request instead of a <code>GET</code>. What status code comes back, and which range is it in?</li>
@@ -1450,9 +1627,8 @@ SI
           display:block!important;
       }</style></aside>
 </section>
-<section class="slide level2">
-
-<h3 id="why-does-this-route-fail-answers">Why does this route fail: answers</h3>
+<section id="why-does-this-route-fail-answers" class="slide level2">
+<h2>Why does this route fail: answers</h2>
 <ol type="1">
 <li class="fragment"><strong>The crash:</strong> <code>list(...)</code> is missing. <code>find()</code> returns a <em>lazy cursor</em>, and <code>jsonify</code> can’t turn a cursor into JSON, so the request fails with a <strong><code>500</code></strong>. Fix: <code>docs = list(db["top_movies"].find({}, {"_id": 0}))</code>.</li>
 <li class="fragment"><strong><code>POST</code>:</strong> the route only accepts <code>GET</code> by default, so Flask returns <strong><code>405 Method Not Allowed</code></strong> — a <strong>4xx</strong>: the client asked the wrong way, and <em>retrying won’t help</em> (Module 2 Session 5’s 4xx-vs-5xx callout).</li>
@@ -1666,7 +1842,9 @@ SI
 </section>
 <section id="course-wrap-up" class="slide level2 section">
 <h2>Course Wrap-Up</h2>
-<h3 id="what-youve-built-this-semester">What You’ve Built This Semester</h3>
+</section>
+<section id="what-youve-built-this-semester" class="slide level2">
+<h2>What You’ve Built This Semester</h2>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
