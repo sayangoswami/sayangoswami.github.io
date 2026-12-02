@@ -216,11 +216,19 @@ deliberately contains NO calendar dates (the schedule has drifted from
 schedule.md). Deadlines live on Blackboard, not on slides.
   Part 1  GPU-accelerated image processing (synthesis lecture)
   Part 2  ML inference on the GPU (builds on Module 6's PyTorch part)
-  Part 3  Capstone walkthrough: CK-13 / CK-14 spec, teams, grading
+  Part 3  Capstone walkthrough: CK-13 / CK-14 spec, individual work, grading
   Part 4  GPU computing in industry (four case studies)
   Part 5  Capstone work sessions + closing slide
 Parts 1, 2 and 4 map to no competency ID, checkpoint or quiz question:
 context lectures, real content, not separately assessed.
+
+CAPSTONE REWRITE (2026-12-02): Part 3 rewritten for the individual,
+per-student-seeded capstone. Students now normalize the vectors (new "Why
+Normalize?" slide), write whole kernel bodies (CK-13 C/D, CK-14 A: the old
+CK-14 Part A code slides were removed because they would give Part A away),
+and CK-14 adds coalescing / cuBLAS / Amdahl / block-shape parts. The team
+and trio slides were replaced by "Individual Work". The audit notes below
+about the CK-13/CK-14 slides describe the previous version.
 
 AUDIT PASS (slide-audit, whole deck). YAML now matches modules 5-6.
 All dates removed (session headers, "This Week" slides, Key Dates table,
@@ -739,12 +747,12 @@ capstone is graded if that matters.
 <h2>Plan</h2>
 <ul>
 <li class="fragment">The capstone problem, <em>revisited</em> now that you can build it</li>
-<li class="fragment">Both milestones, <em>CK-13</em> and <em>CK-14</em>: what each asks for, and the code you’ll write</li>
-<li class="fragment"><em>Teams</em> and <em>grading</em></li>
+<li class="fragment">Both milestones, <em>CK-13</em> and <em>CK-14</em>: what each asks for, and what you’ll write</li>
+<li class="fragment"><em>Individual work</em> and <em>grading</em></li>
 <li class="fragment">What to do <em>before you leave class</em></li>
 </ul>
 <aside class="notes">
-<p>~1 min. Run this as an in-class work day: keep the walkthrough brisk and leave the bulk of the time for hands-on work. If teams have already started CK-13, use the time for questions, troubleshooting and previewing CK-14.</p>
+<p>~1 min. Run this as an in-class work day: keep the walkthrough brisk and leave the bulk of the time for hands-on work. If students have already started CK-13, use the time for questions, troubleshooting and previewing CK-14.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -784,13 +792,13 @@ capstone is graded if that matters.
 <h2>What You Are Building</h2>
 <p>A <strong>k-nearest-neighbor recommendation engine</strong>:</p>
 <ul>
-<li class="fragment">Database: <em>100,000 items</em> (songs, movies, products), each a <em>64-number embedding</em></li>
+<li class="fragment">Database: <em>~100,000 items</em> (songs, movies, products), each a <em>64-number embedding</em></li>
 <li class="fragment">Queries: <em>1,000 users</em>, each also 64 numbers</li>
 <li class="fragment">Task: for each user, find the <em>top-K</em> most similar items (K = 10)</li>
-<li class="fragment">Metric: <em>cosine similarity</em>. Every vector is <em>pre-normalized</em> (length 1), so cosine similarity is just the <em>dot product</em></li>
+<li class="fragment">Metric: <em>cosine similarity</em>: the dot product of the two vectors <em>after scaling each to length 1</em></li>
 </ul>
 <aside class="notes">
-<p>~2 min. The one conceptual thing to land: “cosine similarity” sounds like it needs a scary formula, but with unit vectors it’s a dot product. The setup cell normalizes; students never derive it.</p>
+<p>~2 min. The one conceptual thing to land: cosine similarity is “a dot product of unit vectors”. The vectors students get are NOT unit length, so normalizing them is the first step, and it’s their job.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -803,22 +811,46 @@ capstone is graded if that matters.
           display:block!important;
       }</style></aside>
 </section>
+<section id="why-normalize" class="slide level2">
+<h2>Why Normalize?</h2>
+<p>The raw vectors have <em>very different lengths</em>: some items are <em>100× longer</em> than others.</p>
+<div class="fragment">
+<ul>
+<li class="fragment">A dot product <em>grows with length</em>: a long vector scores high against <em>everyone</em></li>
+<li class="fragment">Skip normalization and the same few “loud” items top <em>every</em> user’s list</li>
+<li class="fragment">On real data, length often tracks <em>popularity</em>: <em>niche items never surface</em></li>
+</ul>
+</div>
+<div class="fragment">
+<p>An <em>all-zero</em> vector has <em>no direction</em>: it stays all zeros (dividing by its length gives <code>NaN</code>).</p>
+<aside class="notes">
+<p>~2 min. On the capstone data, skipping normalization changes every user’s top-10: on a test seed, 0 of 1,000 top-K sets survived, with about 0.1 of 10 items in common on average. CK-13 A2 asks students to explain this in their own words, including why a company might be tempted to leave the popularity bias in.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
 <section id="the-mathematics-the-friendly-version" class="slide level2">
 <h2>The Mathematics (The Friendly Version)</h2>
-<p>Every vector has length 1, so:</p>
-<p><span class="math display">\[\text{similarity}(u, v) = u \cdot v = \sum_{k=0}^{63} u_k \, v_k\]</span></p>
+<p>Normalize every row (Module 0’s <code>axis</code> and <code>keepdims</code>):</p>
+<p><span class="math display">\[\hat{u} = \frac{u}{\lVert u \rVert} \qquad \text{similarity}(u, v) = \hat{u} \cdot \hat{v} = \sum_{k=0}^{63} \hat{u}_k \, \hat{v}_k\]</span></p>
 <div class="fragment">
-<p>All 1,000 × 100,000 similarities at once:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a></a>sim <span class="op">=</span> Q_mat <span class="op">@</span> D_mat.T     <span class="co"># shape (1000, 100_000)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>All 1,000 × 100,000 similarities at once, then top-K per user:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a></a>sim   <span class="op">=</span> Q_mat <span class="op">@</span> D_mat.T                            <span class="co"># shape (1000, ~100_000)</span></span>
+<span id="cb9-2"><a></a>top_k <span class="op">=</span> cp.argpartition(<span class="op">-</span>sim, K, axis<span class="op">=</span><span class="dv">1</span>)[:, :K]    <span class="co"># shape (1000, K)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="fragment">
-<p>Top-K per user:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a></a>top_k <span class="op">=</span> cp.argpartition(<span class="op">-</span>sim, K, axis<span class="op">=</span><span class="dv">1</span>)[:, :K]    <span class="co"># shape (1000, K)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="fragment">
-<p>The <em>whole math</em> is these two lines. The capstone’s real work is a <em>fast GPU kernel</em> for the first one, and <em>understanding every design decision</em> along the way.</p>
+<p><em>Normalize, multiply, top-K.</em> The capstone’s real work is making these <em>fast on the GPU</em>, and <em>understanding every design decision</em> along the way.</p>
 <aside class="notes">
-<p>~2 min. Reassurance slide. Negating sim turns “K largest” into “K smallest”, which is what argpartition finds. The K indices come back in no particular order — the correctness checks compare sets.</p>
+<p>~2 min. Negating sim turns “K largest” into “K smallest”, which is what argpartition finds. The K indices come back in no particular order, so the correctness checks compare by value, not position.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -836,7 +868,7 @@ capstone is graded if that matters.
 <h2>The Capstone Pipeline</h2>
 
 <img data-src="diags/capstone-pipeline.svg" alt="Two columns, Host (CPU) and GPU, separated by a dashed line labeled PCIe. Top: host box Q_mat (1000, 64) and D_mat (100000, 64); an orange arrow labeled in: ~26 MB, cuda.to_device, crosses to GPU box d_Q, d_D. Down the GPU column: an orange box similarity kernel, CK-13: naive, CK-14: tiled; then a yellow box sim (1000, 100000) float32 = 400 MB; then a green box cp.argpartition(-sim, K, axis=1)[:, :K]. From that box an orange arrow labeled out: ~80 KB, cp.asnumpy, crosses back to host box top_k (1000, 10). A note in the host column: the 400 MB matrix never needs to come to the host." width="720" class="r-stretch"><aside class="notes">
-<p>~2 min. Have a team try to label this from memory before you show it: it’s Part 1’s pipeline with the capstone’s operations dropped in. 100,000 × 64 × 4 B ≈ 25.6 MB in; 1000 × 10 × 8 B (int64 indices) = 80 KB out.</p>
+<p>~2 min. Have a student try to label this from memory before you show it: it’s Part 1’s pipeline with the capstone’s operations dropped in. 100,000 × 64 × 4 B ≈ 25.6 MB in; 1000 × 10 × 8 B (int64 indices) = 80 KB out. The figure predates the normalization step: in CK-13 it happens on the GPU right after the copy in.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -853,22 +885,24 @@ capstone is graded if that matters.
 
 <ul>
 <li class="fragment">It’s Part 1’s <em>in → compute → out</em> shape, with the capstone’s operations dropped in</li>
+<li class="fragment"><em>Normalization</em> happens on the GPU, right after the data arrives</li>
 <li class="fragment"><em>CK-13</em> fills the orange box with a <em>naive</em> kernel; <em>CK-14</em> replaces it with a <em>tiled</em> one (Module 4), and adds the <em>CuPy top-K</em> step (Module 6)</li>
 <li class="fragment">Data in: <em>~26 MB</em>. Data out: <em>~80 KB</em>. The <em>400 MB</em> similarity matrix in the middle is the thing to <em>keep on the GPU</em></li>
 </ul>
 </section>
-<section id="ck-13-milestone-1-25-pts" class="slide level2">
-<h2>CK-13: Milestone 1 (25 pts)</h2>
+<section id="ck-13-milestone-1-25-pts-due-dec-7" class="slide level2">
+<h2>CK-13: Milestone 1 (25 pts, due Dec 7)</h2>
 <p><strong>Goal</strong>: a <em>working, correct</em> GPU k-NN pipeline. Correctness is the bar, <em>not speed</em>.</p>
 <ul>
-<li class="fragment"><strong>Part A</strong> (7 pts): explain <em>in your own words</em>: what does a dot product measure? Why is this a GPU problem?</li>
-<li class="fragment"><strong>Part B</strong> (9 pts): <em>NumPy baseline</em>: <code>@</code> for the similarities, <code>np.argsort</code> for the top-K</li>
-<li class="fragment"><strong>Part C</strong> (9 pts): <em>naive 2D kernel</em>, one thread per (query, item) pair, <em>3 gaps</em>; then a correctness check against Part B</li>
+<li class="fragment"><strong>Part A</strong> (6 pts): explain <em>in your own words</em>: what a dot product measures, <em>why normalize</em>, why this is a GPU problem</li>
+<li class="fragment"><strong>Part B</strong> (7 pts): <em>NumPy baseline</em>: write <code>normalize_rows</code>, then <code>@</code> for the similarities</li>
+<li class="fragment"><strong>Part C</strong> (5 pts): <em>GPU normalization</em>: a 1D kernel, <em>one thread per row</em>, plus its launch</li>
+<li class="fragment"><strong>Part D</strong> (7 pts): <em>naive 2D similarity kernel</em>, one thread per (query, item) pair, plus its launch</li>
 </ul>
 <div class="fragment">
 <p>The naive kernel is <em>often slower than NumPy</em>. That’s expected, and it’s what CK-14 fixes.</p>
 <aside class="notes">
-<p>~2 min. Graders are told not to penalize a slow naive kernel. Students who finish CK-13 have a functioning GPU recommendation engine, even if it’s slow.</p>
+<p>~2 min. Graders are told not to penalize a slow naive kernel. Students write whole kernel bodies now, not one-line gaps. Answers are in solutions/checkpoint-key.md, CK-13.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -882,26 +916,22 @@ capstone is graded if that matters.
       }</style></aside>
 </div>
 </section>
-<section id="ck-13-part-c-the-kernel" class="slide level2">
-<h2>CK-13 Part C: The Kernel</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a></a><span class="at">@cuda.jit</span></span>
-<span id="cb11-2"><a></a><span class="kw">def</span> naive_similarity(Q, D, sim, n_q, n_db, d):</span>
-<span id="cb11-3"><a></a>    row, col <span class="op">=</span> cuda.grid(<span class="dv">2</span>)   <span class="co"># row = query index, col = db index</span></span>
-<span id="cb11-4"><a></a></span>
-<span id="cb11-5"><a></a>    <span class="co"># Gap 1 — bounds guard: only proceed if row &lt; n_q AND col &lt; n_db</span></span>
-<span id="cb11-6"><a></a></span>
-<span id="cb11-7"><a></a>        acc <span class="op">=</span> numba.float32(<span class="fl">0.0</span>)</span>
-<span id="cb11-8"><a></a>        <span class="co"># Gap 2 — loop over the d embedding dimensions,</span></span>
-<span id="cb11-9"><a></a>        <span class="co">#         accumulating Q[row, k] * D[col, k] into acc</span></span>
-<span id="cb11-10"><a></a></span>
-<span id="cb11-11"><a></a>        <span class="co"># Gap 3 — write the result to sim[row, col]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="ck-13-parts-c-and-d-what-you-write" class="slide level2">
+<h2>CK-13 Parts C and D: What You Write</h2>
+<p><strong>Part C</strong>, <code>normalize_rows_gpu(X, out, n_rows, d)</code>:</p>
 <ul>
-<li class="fragment">Module 2’s <em>2D-kernel pattern</em>: <code>cuda.grid(2)</code>, a <em>bounds guard</em>, an <em>accumulation loop</em></li>
-<li class="fragment">Watch the names: <code>d</code> is the <em>embedding size (64)</em>; <code>n_db</code> is the <em>database size (100,000)</em></li>
-<li class="fragment">Accumulate in a <em>local</em> <code>acc</code>; <em>don’t read</em> <code>sim</code> inside the loop</li>
+<li class="fragment"><code>cuda.grid(1)</code>, a <em>bounds guard</em>, a loop summing squares, then a loop writing <code>X / length</code></li>
+<li class="fragment">A <em>zero row</em> writes zeros: don’t divide by 0</li>
+</ul>
+<div class="fragment">
+<p><strong>Part D</strong>, <code>naive_similarity(Q, D, sim, n_q, n_db, d)</code>:</p>
+<ul>
+<li class="fragment"><code>row, col = cuda.grid(2)</code>, with <em>row = query</em> and <em>col = database item</em></li>
+<li class="fragment"><em>Bounds guard</em>, a <em>local float32</em> accumulator, one write to <code>sim[row, col]</code></li>
+<li class="fragment">Watch the names: <code>d</code> is the <em>embedding size (64)</em>; <code>n_db</code> is the <em>database size (~100,000)</em></li>
 </ul>
 <aside class="notes">
-<p>~2 min. Answers (instructor only): Gap 1 <code>if row &lt; n_q and col &lt; n_db:</code>; Gap 2 <code>for k in range(d): acc += Q[row, k] * D[col, k]</code>; Gap 3 <code>sim[row, col] = acc</code>. The most common mistakes from the checkpoint’s own notes: forgetting the guard, confusing d with n_db, and swapping row/col (row = query, col = database item).</p>
+<p>~2 min. Both are Module 2 patterns. The row = query-from-x mapping in Part D is deliberately the uncoalesced one; CK-14 Part D has students swap it and measure. Don’t tip that off here. Common mistakes: normalizing columns (axis=0), NaN in the five zero rows, confusing d with n_db.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -913,21 +943,22 @@ capstone is graded if that matters.
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</div>
 </section>
 <section id="ck-14-milestone-2-50-pts" class="slide level2">
 <h2>CK-14: Milestone 2 (50 pts)</h2>
-<p><strong>Goal</strong>: an <em>optimized, measured,</em> and <em>reflected-upon</em> pipeline</p>
+<p><strong>Goal</strong>: a <em>fast, measured,</em> and <em>explained</em> pipeline</p>
 <ul>
-<li class="fragment"><strong>Part A</strong> (14 pts): <em>tiled</em> similarity kernel (<em>4 gaps</em>: two shared arrays, two <code>syncthreads()</code>)</li>
-<li class="fragment"><strong>Part B</strong> (6 pts): CuPy <code>argpartition</code> <em>top-K</em> (<em>1 gap</em>)</li>
-<li class="fragment"><strong>Part C</strong> (8 pts): <em>correctness</em> check against NumPy</li>
-<li class="fragment"><strong>Part D</strong> (8 pts): <em>speedup table</em> across four query counts</li>
-<li class="fragment"><strong>Part E</strong> (6 pts): <em>TILE sweep</em> {8, 16, 32} + written analysis</li>
-<li class="fragment"><strong>Part F</strong> (6 pts): <em>one more optimization</em>, measured and explained</li>
-<li class="fragment"><strong>Part G</strong> (6 pts): <em>individual</em> written reflection, per team member</li>
+<li class="fragment"><strong>Part A</strong> (14 pts): <em>tiled</em> similarity kernel, <em>written from scratch</em></li>
+<li class="fragment"><strong>Part B</strong> (4 pts): top-K <em>without leaving the GPU</em></li>
+<li class="fragment"><strong>Part C</strong> (6 pts): <em>correctness</em> checks</li>
+<li class="fragment"><strong>Part D</strong> (8 pts): fix the naive kernel’s <em>thread mapping</em>, and explain the speedup</li>
+<li class="fragment"><strong>Part E</strong> (8 pts): speedup table vs.&nbsp;NumPy <em>and cuBLAS</em>, plus an <em>Amdahl</em> question on the whole pipeline</li>
+<li class="fragment"><strong>Part F</strong> (4 pts): <em>block-shape</em> sweep + one written question</li>
+<li class="fragment"><strong>Part G</strong> (6 pts): written reflection</li>
 </ul>
 <aside class="notes">
-<p>~2 min. CK-14 is where students move from “it works” to “I understand why it works and what its limits are.” Part G is individual even on a joint submission (Team Structure slide).</p>
+<p>~2 min. CK-14 is where students move from “it works” to “I understand why it’s fast and what limits it”. Release it only after the CK-13 deadline: its setup cell contains CK-13 reference code.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -940,87 +971,19 @@ capstone is graded if that matters.
           display:block!important;
       }</style></aside>
 </section>
-<section id="ck-14-part-a-the-tiled-kernel-setup" class="slide level2">
-<h2>CK-14 Part A: The Tiled Kernel (Setup)</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a></a><span class="at">@cuda.jit</span></span>
-<span id="cb12-2"><a></a><span class="kw">def</span> tiled_similarity(Q, D, sim, n_q, n_db, d):</span>
-<span id="cb12-3"><a></a>    row <span class="op">=</span> cuda.blockIdx.x <span class="op">*</span> cuda.blockDim.x <span class="op">+</span> cuda.threadIdx.x   <span class="co"># query</span></span>
-<span id="cb12-4"><a></a>    col <span class="op">=</span> cuda.blockIdx.y <span class="op">*</span> cuda.blockDim.y <span class="op">+</span> cuda.threadIdx.y   <span class="co"># db item</span></span>
-<span id="cb12-5"><a></a>    tx  <span class="op">=</span> cuda.threadIdx.x</span>
-<span id="cb12-6"><a></a>    ty  <span class="op">=</span> cuda.threadIdx.y</span>
-<span id="cb12-7"><a></a></span>
-<span id="cb12-8"><a></a>    tile_Q <span class="op">=</span> <span class="co"># Gap 1a — a (TILE, TILE) float32 shared array</span></span>
-<span id="cb12-9"><a></a>    tile_D <span class="op">=</span> <span class="co"># Gap 1b — a (TILE, TILE) float32 shared array</span></span>
-<span id="cb12-10"><a></a></span>
-<span id="cb12-11"><a></a>    acc <span class="op">=</span> numba.float32(<span class="fl">0.0</span>)</span>
-<span id="cb12-12"><a></a>    ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li class="fragment">Same <em>shared-memory declarations</em> as Module 4’s tiled matmul (CK-09)</li>
-<li class="fragment"><em>TILE × TILE</em> threads per block; each thread still owns <em>one</em> <code>sim[row, col]</code></li>
-</ul>
-<aside class="notes">
-<p>~1 min. Gap 1a/1b: cuda.shared.array((TILE, TILE), numba.float32). If a team is stuck, point them to Module 4’s “Tiled Kernel: Setup” slide before re-explaining.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="ck-14-part-a-the-tile-loop" class="slide level2">
-<h2>CK-14 Part A: The Tile Loop</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a></a>    n_tiles <span class="op">=</span> (d <span class="op">+</span> TILE <span class="op">-</span> <span class="dv">1</span>) <span class="op">//</span> TILE</span>
-<span id="cb13-2"><a></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(n_tiles):</span>
-<span id="cb13-3"><a></a>        q_col <span class="op">=</span> t <span class="op">*</span> TILE <span class="op">+</span> ty</span>
-<span id="cb13-4"><a></a>        d_col <span class="op">=</span> t <span class="op">*</span> TILE <span class="op">+</span> tx</span>
-<span id="cb13-5"><a></a>        tile_Q[tx, ty] <span class="op">=</span> Q[row, q_col] <span class="cf">if</span> (row <span class="op">&lt;</span> n_q  <span class="kw">and</span> q_col <span class="op">&lt;</span> d) <span class="cf">else</span> numba.float32(<span class="fl">0.0</span>)</span>
-<span id="cb13-6"><a></a>        tile_D[ty, tx] <span class="op">=</span> D[col, d_col] <span class="cf">if</span> (col <span class="op">&lt;</span> n_db <span class="kw">and</span> d_col <span class="op">&lt;</span> d) <span class="cf">else</span> numba.float32(<span class="fl">0.0</span>)</span>
-<span id="cb13-7"><a></a></span>
-<span id="cb13-8"><a></a>        <span class="co"># Gap 2 — barrier: everyone finishes loading before anyone reads</span></span>
-<span id="cb13-9"><a></a></span>
-<span id="cb13-10"><a></a>        <span class="cf">for</span> k_ <span class="kw">in</span> <span class="bu">range</span>(TILE):</span>
-<span id="cb13-11"><a></a>            acc <span class="op">+=</span> tile_Q[tx, k_] <span class="op">*</span> tile_D[ty, k_]</span>
-<span id="cb13-12"><a></a></span>
-<span id="cb13-13"><a></a>        <span class="co"># Gap 3 — barrier: everyone finishes reading before the next load</span></span>
-<span id="cb13-14"><a></a></span>
-<span id="cb13-15"><a></a>    <span class="cf">if</span> row <span class="op">&lt;</span> n_q <span class="kw">and</span> col <span class="op">&lt;</span> n_db:</span>
-<span id="cb13-16"><a></a>        sim[row, col] <span class="op">=</span> acc</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li class="fragment">The <em>two-barrier structure</em> from Module 4: <em>load → sync → compute → sync</em></li>
-<li class="fragment">Out-of-range loads write <em>0.0</em>, so they add nothing to the dot product</li>
-</ul>
-<aside class="notes">
-<p>~2 min. Gap 2 and Gap 3 are both cuda.syncthreads(). The classic bug is omitting Gap 3: a fast thread starts loading the next tile while a slow one is still reading this one. Point stuck teams at Module 4’s “Why Two syncthreads()?” slide.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="ck-14-part-b-top-k-and-a-hidden-round-trip" class="slide level2">
-<h2>CK-14 Part B: Top-K, and a Hidden Round Trip</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a></a>sim_cp    <span class="op">=</span> cp.asarray(sim_tiled)    <span class="co"># starter code: sim_tiled is the HOST copy</span></span>
-<span id="cb14-2"><a></a>top_k_gpu <span class="op">=</span> <span class="co"># Gap 4 — cp.argpartition on -sim_cp, first K columns</span></span>
-<span id="cb14-3"><a></a>top_k_host <span class="op">=</span> cp.asnumpy(top_k_gpu)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="ck-14-part-a-the-tiled-kernel" class="slide level2">
+<h2>CK-14 Part A: The Tiled Kernel</h2>
+<p>The similarity matrix <em>is</em> a matrix multiply:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a></a>sim <span class="op">=</span> Q <span class="op">@</span> D.T      <span class="co"># Q: (n_q, d)    D.T: (d, n_db)    sim: (n_q, n_db)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="fragment">
 <ul>
-<li class="fragment"><code>sim_tiled</code> came from <code>d_sim.copy_to_host()</code> in Part A, so the starter sends the <em>400 MB</em> matrix <em>to the host and back</em>: Part 1’s anti-pattern</li>
-<li class="fragment"><code>cp.asarray(d_sim)</code> wraps the GPU array <em>directly, with no copy</em> (Module 6’s zero-copy interop)</li>
-<li class="fragment">Making that change and <em>timing both versions</em> is a perfectly good <em>Part F</em> optimization</li>
+<li class="fragment">It’s your <em>CK-09 kernel</em> with <code>A = Q</code> and <code>B = D.T</code></li>
+<li class="fragment">You’re given <code>D</code>, not <code>D.T</code>: element <code>B[k, col]</code> is <code>D[col, k]</code></li>
+<li class="fragment">Same mapping as CK-09: <em>row from y</em>, <em>col from x</em></li>
+<li class="fragment"><em>Load → sync → compute → sync</em>, with every load <em>bounds-guarded</em></li>
 </ul>
 <aside class="notes">
-<p>~2 min. Gap 4: cp.argpartition(-sim_cp, K, axis=1)[:, :K]. The starter routes through the host so Part C can compare sim_tiled to NumPy; fixing it for the pipeline still makes a clean, measurable Part F story (800 MB over PCIe at ~16 GB/s ≈ 50 ms).</p>
+<p>~2 min. No kernel code on this slide on purpose: Part A is written from scratch. If a student is stuck, point them to Module 4’s “Tiled Kernel: Setup” and “Why Two syncthreads()?” slides and to their own CK-09. The check cell counts syncthreads() and shared.array() in their source and re-launches 10×.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1034,17 +997,18 @@ capstone is graded if that matters.
       }</style></aside>
 </div>
 </section>
-<section id="team-structure" class="slide level2">
-<h2>Team Structure</h2>
-<ul>
-<li class="fragment"><em>Teams of 2</em>, self-selected (one <em>trio</em> if enrollment is odd: next slide)</li>
-<li class="fragment">One notebook per team, with <em>every name</em> in the header cell</li>
-<li class="fragment"><strong>Part G is graded individually</strong>: each partner writes their <em>own labeled reflection cell</em> (3 pts each)</li>
-</ul>
+<section id="ck-14-part-b-dont-pay-for-a-round-trip" class="slide level2">
+<h2>CK-14 Part B: Don’t Pay for a Round Trip</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a></a>sim_cp    <span class="op">=</span> ...   <span class="co"># B1: wrap d_sim as a CuPy array, with no copy</span></span>
+<span id="cb11-2"><a></a>top_k_gpu <span class="op">=</span> ...   <span class="co"># B2: cp.argpartition on -sim_cp, first K columns</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="fragment">
-<p>One partner writing both reflections is an <em>academic integrity violation</em>, not a shortcut. Graders read the reflections for <em>differences in voice and content</em>.</p>
+<ul>
+<li class="fragment"><code>d_sim</code> holds <em>~400 MB</em>: copying it to the host and back costs <em>more than computing it</em></li>
+<li class="fragment">Module 6’s <em>zero-copy interop</em> wraps the GPU array <em>in place</em></li>
+<li class="fragment">The check compares <em>device pointers</em>: a hidden copy fails it</li>
+</ul>
 <aside class="notes">
-<p>~2 min. Say the integrity point plainly and once, not as a threat: most violations of this kind come from teams not realizing the reflection is individually graded at all.</p>
+<p>~1 min. B1: cp.asarray(d_sim). B2: cp.argpartition(-sim_cp, K, axis=1)[:, :K]. 800 MB over PCIe at ~16 GB/s ≈ 50 ms, more than the tiled kernel itself.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1058,19 +1022,17 @@ capstone is graded if that matters.
       }</style></aside>
 </div>
 </section>
-<section id="the-trio-variant" class="slide level2">
-<h2>The Trio Variant</h2>
-<p>If your team has three members:</p>
+<section id="ck-14-parts-df-measure-then-explain" class="slide level2">
+<h2>CK-14 Parts D–F: Measure, Then Explain</h2>
 <ul>
-<li class="fragment">Database: <em>250,000 items</em> (vs.&nbsp;100,000)</li>
-<li class="fragment">K: <em>20</em> nearest neighbors (vs.&nbsp;10)</li>
-<li class="fragment">Part G: <em>three</em> individual reflection cells</li>
-<li class="fragment">Otherwise <em>identical</em> structure and point values</li>
+<li class="fragment"><strong>D</strong>: CK-13’s kernel puts <em>row on x</em>. Which addresses does <em>one warp</em> write? Swap the mapping, <em>time both</em>, explain in <em>sectors</em> (Lab 08)</li>
+<li class="fragment"><strong>E</strong>: NumPy vs.&nbsp;naive vs.&nbsp;swapped vs.&nbsp;tiled vs.&nbsp;<em>cuBLAS</em> at four sizes; then the <em>whole pipeline</em>, stage by stage, and <em>Amdahl’s law</em></li>
+<li class="fragment"><strong>F</strong>: <code>(32, 8)</code> vs.&nbsp;<code>(8, 32)</code> vs.&nbsp;<code>(32, 1)</code>: <em>warp layout</em> and <em>occupancy</em></li>
 </ul>
 <div class="fragment">
-<p>The larger problem is an <em>advantage</em>, not a penalty: more work <em>amortizes the GPU’s fixed overhead</em>, so speedups are <em>bigger and easier to measure</em> in Parts D and E.</p>
+<p><strong>A slow or negative result with a good explanation earns full credit.</strong> <em>“My tiled kernel is 4× slower than cuBLAS; here’s what cuBLAS does that mine doesn’t”</em> is full credit.</p>
 <aside class="notes">
-<p>~1 min. Say this explicitly for any trio that thinks it drew the short straw.</p>
+<p>~3 min. The point of D–F is showing you understand why something is or isn’t fast. Say the full-credit rule explicitly; it’s the most reassuring thing you can tell an anxious student. Expect the swapped naive kernel to be several times faster than CK-13’s, and cuBLAS to beat every hand-written kernel.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1083,15 +1045,31 @@ capstone is graded if that matters.
           display:block!important;
       }</style></aside>
 </div>
+</section>
+<section id="individual-work" class="slide level2">
+<h2>Individual Work</h2>
+<ul>
+<li class="fragment">The capstone is <em>individual</em>: one notebook per student, for each milestone</li>
+<li class="fragment">Your <em>Blackboard username</em> seeds your data, so <em>your numbers are your own</em></li>
+<li class="fragment"><em>Talk ideas through</em> with classmates and compare timings, but the <em>code, measurements and writing</em> you submit must be <em>yours</em></li>
+</ul>
+<aside class="notes">
+<p>~1 min. Changed from teams of two on 2026-12-02. Per-student seeds mean two identical notebooks are easy to spot: the database sizes differ.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section id="grading-philosophy" class="slide level2">
 <h2>Grading Philosophy</h2>
 <table class="caption-top">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead>
 <tr class="header">
 <th></th>
@@ -1118,13 +1096,13 @@ capstone is graded if that matters.
 <tr class="even">
 <td>Negative results</td>
 <td>—</td>
-<td>Full credit in Part F, with a good explanation</td>
+<td>Full credit in D–F, with a good explanation</td>
 </tr>
 </tbody>
 </table>
 <p>Late submissions lose <em>5 pts per day</em>; extensions need <em>prior approval</em>.</p>
 <aside class="notes">
-<p>~1 min. Point at the last row before moving on: students tend to disbelieve it until they see the next slide.</p>
+<p>~1 min.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1136,33 +1114,6 @@ capstone is graded if that matters.
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</section>
-<section id="part-f-the-optimization-challenge" class="slide level2">
-<h2>Part F: The Optimization Challenge</h2>
-<p>Try <strong>one</strong> concrete change beyond the tiled kernel, and <em>measure it</em>. Options from the notebook:</p>
-<ul>
-<li class="fragment">Use the <em>best TILE from Part E</em>, and <em>explain why</em> it wins</li>
-<li class="fragment"><em>Overlap</em> the CuPy top-K step with CPU work using <em>CUDA streams</em></li>
-<li class="fragment"><em>Unroll</em> the inner accumulation loop by hand</li>
-<li class="fragment"><em>Skip the host round trip</em>: <code>cp.asarray(d_sim)</code> instead of the host copy</li>
-<li class="fragment">Or propose your own</li>
-</ul>
-<div class="fragment">
-<p><strong>A negative result with good analysis earns full credit.</strong> <em>“I unrolled the inner loop and it was 3% slower; here are the timings, and here’s why I think the compiler was already doing it”</em> is full credit. <em>“I tried it and it didn’t work”</em>, with no data, is not.</p>
-<aside class="notes">
-<p>~3 min. The point of Part F is showing you understand why an optimization does or doesn’t help. Say this explicitly; it’s the most reassuring thing you can tell an anxious team. A bare “I changed TILE” with no explanation is the most common weak Part F.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</div>
 </section>
 <section id="the-bigger-picture" class="slide level2">
 <h2>The Bigger Picture</h2>
@@ -1242,12 +1193,12 @@ capstone is graded if that matters.
 <tbody>
 <tr class="odd">
 <td><strong>CK-13</strong></td>
-<td>NumPy baseline + naive GPU kernel, <em>correct</em></td>
+<td>Normalization (CPU + GPU), NumPy baseline, naive kernel, <em>correct</em></td>
 <td>25</td>
 </tr>
 <tr class="even">
 <td><strong>CK-14</strong></td>
-<td>Tiled kernel + CuPy top-K, <em>measured, optimized, reflected on</em></td>
+<td>Tiled kernel, zero-copy top-K, coalescing fix, cuBLAS comparison, <em>measured and explained</em></td>
 <td>50</td>
 </tr>
 <tr class="odd">
@@ -1275,13 +1226,13 @@ capstone is graded if that matters.
 <section id="what-to-do-right-now" class="slide level2 scrollable">
 <h2>What to Do Right Now</h2>
 <ol type="1">
-<li class="fragment">No team yet? <em>Form one</em> before you leave</li>
-<li class="fragment">Get your <em>Colab GPU runtime</em> working. Teams lose real time to Colab access problems every semester; fix it <em>now</em>, not at 11 pm before a deadline</li>
-<li class="fragment">Run the <em>CK-13 setup cell</em>: does <code>D_mat</code> have shape <code>(100000, 64)</code>?</li>
-<li class="fragment">Do <em>Part A’s questions together, out loud</em>, before splitting up the coding</li>
+<li class="fragment">Get your <em>Colab GPU runtime</em> working. Students lose real time to Colab access problems every semester; fix it <em>now</em>, not at 11 pm before a deadline</li>
+<li class="fragment">Enter your <em>Blackboard username</em> and run the <em>CK-13 setup cell</em>: does <code>D_raw</code> have 64 columns and <em>about 100,000</em> rows?</li>
+<li class="fragment">Look at the <em>row lengths</em> it prints, then answer <em>A2</em> (why normalize?) before you write any code</li>
+<li class="fragment">Write <code>normalize_rows</code>, and check it on one row by hand</li>
 </ol>
 <aside class="notes">
-<p>~2 min. The actionable close of the walkthrough: leave real class time after this slide for teams to actually do these four things.</p>
+<p>~2 min. The actionable close of the walkthrough: leave real class time after this slide for students to actually do these four things.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1491,7 +1442,7 @@ capstone is graded if that matters.
 <li class="fragment">Haven’t started <em>CK-14 Part A</em> (the tiled kernel)? Start it <em>in this session</em>, while help is in the room</li>
 </ul>
 <aside class="notes">
-<p>~1 min. Use class time for circulating and debugging, not presenting. Common things to check first: missing second syncthreads(), warm-up inside the timed region (Part D), sim copied to the host and back (Part B).</p>
+<p>~1 min. Use class time for circulating and debugging, not presenting. Common things to check first: missing second syncthreads() (Part A), sim copied to the host and back (Part B), index order swapped in the kernel but not in the grid (Part D).</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
