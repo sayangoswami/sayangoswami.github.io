@@ -5056,154 +5056,154 @@
   {
     "objectID": "cosc420/notes/38.html#flask-rest-api-the-full-pipeline",
     "href": "cosc420/notes/38.html#flask-rest-api-the-full-pipeline",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Flask REST API + The Full Pipeline",
     "text": "Flask REST API + The Full Pipeline\n\nFull-session timing plan (50 min total):\n\n\n\nSlide\nTime\n\n\n\n\nRecap: From Consuming APIs to Building One\n2 min\n\n\nWhat Is Flask?\n3 min\n\n\nRunning Flask in Colab\n4 min\n\n\nYour First Flask Route (+ running it, troubleshooting)\n5 min\n\n\nFlask Route Patterns\n6 min\n\n\nRecap: Module 2’s REST Vocabulary, in Flask\n2 min\n\n\nConnecting Flask to MongoDB\n3 min\n\n\nPause & Discuss: Why Does This Route Fail?\n4 min\n\n\nPlotly: charts, tables, and charts in a Flask page\n6 min\n\n\nThe Full Pipeline — End to End\n2 min\n\n\nCapstone Kickoff Preview\n3 min\n\n\nQuiz 8 Preview\n2 min\n\n\nModule 6 Summary\n2 min\n\n\nRemember Day One?\n3 min\n\n\nCourse Wrap-Up\n2 min\n\n\n\n~49 min, so little slack. Everything runs in Colab (as the capstone does), so there’s no install step to lose time on — students only need to be signed in to Google (announced Nov 30; see the Checkpoint 8 slide). If the room falls behind, shorten the Module 2 recap table and “Remember Day One?” rather than the route or Plotly slides: the capstone’s Part 9 depends on Plotly, and this is the only place it’s taught. This is the last content day of the semester (Dec 4 is the capstone kickoff + Quiz 8; Dec 7/9/11 are capstone work days; the capstone is due Mon Dec 14). Let the closing slides run long rather than rushing them — they’re the payoff of the whole semester."
   },
   {
     "objectID": "cosc420/notes/38.html#recap-from-consuming-apis-to-building-one",
     "href": "cosc420/notes/38.html#recap-from-consuming-apis-to-building-one",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Recap: From Consuming APIs to Building One",
     "text": "Recap: From Consuming APIs to Building One\nModule 2 taught you to be a REST client — Lab 3 called a public API and parsed its response.\n\nToday, you become the server — building the API your capstone dashboard, and anyone else, will call.\n\nTiming: 3 min. Frame the whole session as “you already know REST from the outside — today is the inside.”"
   },
   {
     "objectID": "cosc420/notes/38.html#what-is-flask",
     "href": "cosc420/notes/38.html#what-is-flask",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "What Is Flask?",
     "text": "What Is Flask?\nIn Lab 3 your program sent a request to someone else’s server. A server is the program on the other end: it waits for requests, decides what each one is asking for, and sends back a response.\n\nFlask is a lightweight Python library for writing that server. You write ordinary Python functions; Flask does the networking:\n\nit listens for HTTP requests on your machine;\nit looks at each request’s URL and verb (GET, POST, …) and calls the function you attached to that combination;\nit turns whatever your function returns into a real HTTP response: status code, headers, and a JSON body.\n\n\n\nA full REST API in Flask is often under 50 lines.\n\nTiming: 3 min. No Flask syntax yet — this slide only says what a web framework does, in Module 2’s terms. The syntax arrives with the first route, and the Module 2 ↔︎ Flask mapping table comes back as a recap after the route patterns, once every row of it has been seen in code."
   },
   {
     "objectID": "cosc420/notes/38.html#running-flask-in-colab",
     "href": "cosc420/notes/38.html#running-flask-in-colab",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Running Flask in Colab",
     "text": "Running Flask in Colab\nLab 3’s server was someone else’s machine. Today’s server runs on the Colab VM — the same machine your notebook’s code runs on.\n\nOn your own computer you’d start Flask with app.run(debug=True): a development server that reloads automatically when you save your file.\nIn a notebook that call never returns: the cell stays busy forever, and you can’t run anything else.\nSo instead we start the same development server in the background, and ask Colab for a private link to it."
   },
   {
     "objectID": "cosc420/notes/38.html#running-flask-in-colab-the-helper",
     "href": "cosc420/notes/38.html#running-flask-in-colab-the-helper",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Running Flask in Colab: the helper",
     "text": "Running Flask in Colab: the helper\nPaste this into a cell and run it once (again after any runtime reset):\nimport threading\nfrom werkzeug.serving import make_server\nfrom google.colab import output\n\ndef start(app, path=\"/\"):\n    global server\n    if \"server\" in globals():                 # restarting? stop the old server first\n        server.shutdown(); server.server_close()\n    server = make_server(\"0.0.0.0\", 5000, app)\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    output.serve_kernel_port_as_window(5000, path=path)\n\nmake_server builds the same development server app.run would, without auto-reload.\nThe background thread keeps it answering requests while you go on using the notebook.\nserve_kernel_port_as_window prints a link that tunnels your browser to port 5000 on the Colab VM. Only you, signed in, can open it. Use Chrome.\nYour capstone’s Part 10 is this exact code.\n\n\nTiming: 4 min for the two Colab slides. Don’t explain threads in depth — “it runs in the background, like a Java thread from Module 1” is enough, and it’s a nice callback. The key point for Final Q60 is the first slide’s app.run(debug=True) bullet: students should still know what it does, even though a notebook can’t use it. Safari and Brave block Colab’s port-forwarding link (third-party cookies); Chrome works."
   },
   {
     "objectID": "cosc420/notes/38.html#your-first-flask-route",
     "href": "cosc420/notes/38.html#your-first-flask-route",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Your First Flask Route",
     "text": "Your First Flask Route\nIn a new cell:\nfrom flask import Flask, jsonify\napp = Flask(__name__)\n\n@app.route(\"/hello\")\ndef hello():\n    return jsonify({\"message\": \"Hello, World!\"})\n\n@app.route(\"/users/&lt;int:user_id&gt;\")\ndef get_user(user_id):\n    return jsonify({\"id\": user_id, \"name\": \"Alice\"})\n\nstart(app, path=\"/hello\")\n\n@app.route(\"/hello\") is a decorator: it wraps the function right below it. Read it as “whenever a request arrives at /hello, call this function and send back what it returns.”\n&lt;int:user_id&gt; captures part of the path as an argument — a request to /users/42 calls get_user(42)."
   },
   {
     "objectID": "cosc420/notes/38.html#running-it-what-you-see",
     "href": "cosc420/notes/38.html#running-it-what-you-see",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Running it: what you see",
     "text": "Running it: what you see\nClick the link the cell prints. The new tab shows:\n{\"message\":\"Hello, World!\"}\n\nNow replace /hello at the end of that tab’s address with /users/42:\n{\"id\":42,\"name\":\"Alice\"}"
   },
   {
     "objectID": "cosc420/notes/38.html#running-it-what-just-happened",
     "href": "cosc420/notes/38.html#running-it-what-just-happened",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Running it: what just happened",
     "text": "Running it: what just happened\n\njsonify(...) turned a Python dict into a real HTTP response: a JSON body, status 200, and the header Content-Type: application/json set for you.\nA request to /users/abc gets a 404 Not Found — abc isn’t an int, so no route matches.\nThe server is still running in the background. It keeps answering until the runtime resets or you call start(app) again.\nNo debug mode here: when a route crashes, the browser just shows 500 Internal Server Error. To see the real Python error, call the route from a cell instead: app.testing = True then app.test_client().get(\"/hello\")."
   },
   {
     "objectID": "cosc420/notes/38.html#if-it-doesnt-work",
     "href": "cosc420/notes/38.html#if-it-doesnt-work",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "If it doesn’t work",
     "text": "If it doesn’t work\n\nThe link opens a blank page or a Google error — Safari and Brave block Colab’s link. Use Chrome.\nYou changed a route, but the browser shows the old result — the old server is still running your old code. Re-run the cell with app = Flask(__name__) and all its routes, which ends with start(app).\nAssertionError: The setup method 'route' can no longer be called — you added a route to an app that has already answered a request. Same fix: re-run the whole app cell, from app = Flask(__name__) down.\nNameError: name 'start' is not defined — run the helper cell first (Colab forgot it after a reset).\n\n\nTiming: 5 min (the code slide and its sub-slides, plus troubleshooting as needed). The decorator explanation is genuinely new depth for this audience — don’t assume “decorator” is a familiar Python concept, spell it out plainly as “wraps the function below it.” Ask students to predict the browser output before revealing it. The Content-Type detail is Final Q58 / Quiz 8 Q10. The troubleshooting slide is for study afterwards and for the room while you circulate — don’t read it out unless several students hit the same error. The “re-run the whole app cell” rule matters for the next slides: tell students to keep one app cell and add each new route to it, rather than putting routes in separate cells."
   },
   {
     "objectID": "cosc420/notes/38.html#flask-route-patterns-query-parameters",
     "href": "cosc420/notes/38.html#flask-route-patterns-query-parameters",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Flask Route Patterns: Query Parameters",
     "text": "Flask Route Patterns: Query Parameters\nfrom flask import request\n\n# GET /search?q=python&limit=5\n@app.route(\"/search\")\ndef search():\n    q     = request.args.get(\"q\", \"\")\n    limit = int(request.args.get(\"limit\", 10))\n    return jsonify({\"query\": q, \"limit\": limit, \"results\": []})\n\nrequest is the request currently being handled; Flask fills it in for you on each call.\nrequest.args.get(name, default) reads a query parameter — the part of the URL after ?.\nQuery parameters always arrive as strings, so int(...) converts limit.\n\n\nGET /search?q=python&limit=5 returns {\"limit\": 5, \"query\": \"python\", \"results\": []} — Flask sorts the keys alphabetically by default."
   },
   {
     "objectID": "cosc420/notes/38.html#flask-route-patterns-post-with-a-json-body",
     "href": "cosc420/notes/38.html#flask-route-patterns-post-with-a-json-body",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Flask Route Patterns: POST with a JSON Body",
     "text": "Flask Route Patterns: POST with a JSON Body\n@app.route(\"/users\", methods=[\"POST\"])\ndef create_user():\n    data = request.get_json()        # or: request.json\n    name = data[\"name\"]\n    return jsonify({\"created\": name}), 201\n\nmethods=[\"POST\"] is Module 2’s POST verb, named explicitly — without it, a route only accepts GET.\nrequest.get_json() (or its shorthand request.json) reads the request’s JSON body — the counterpart to jsonify() on the way out.\n, 201 returns status 201 Created — chosen deliberately instead of the default 200."
   },
   {
     "objectID": "cosc420/notes/38.html#trying-the-post-route",
     "href": "cosc420/notes/38.html#trying-the-post-route",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Trying the POST route",
     "text": "Trying the POST route\nA browser’s address bar can only send GET. To send a POST, run this in another cell while the server keeps running in the background:\nimport requests\n\nr = requests.post(\"http://localhost:5000/users\", json={\"name\": \"Ada\"})\nprint(r.status_code, r.json())\n\nOutput:\n201 {'created': 'Ada'}\n\nlocalhost means this machine — here, the Colab VM, which is exactly where the server is running. So a cell can call it directly; no link needed.\njson=... sends the dict as a JSON body and sets Content-Type: application/json — which request.get_json() on the server requires.\n\n\nRemind students the POST /users route has to be in the same app cell as the others, followed by start(app), before this works (the troubleshooting slide’s rule). We use requests rather than curl because it’s the same Lab 3 idea in Python, and it’s already installed in Colab."
   },
   {
     "objectID": "cosc420/notes/38.html#flask-route-patterns-get-and-post-on-one-url",
     "href": "cosc420/notes/38.html#flask-route-patterns-get-and-post-on-one-url",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Flask Route Patterns: GET and POST on One URL",
     "text": "Flask Route Patterns: GET and POST on One URL\nnotes = []\n\n@app.route(\"/notes\", methods=[\"GET\", \"POST\"])\ndef handle_notes():\n    if request.method == \"POST\":\n        notes.append(request.json[\"text\"])\n        return jsonify({\"count\": len(notes)}), 201\n    return jsonify(notes)\n\nOne route can accept several verbs: list them all in methods=[...].\nrequest.method tells you which verb arrived, so one function can do both jobs.\nPOST /notes with {\"text\": \"hi\"} → 201, {\"count\": 1}. Then GET /notes → 200, [\"hi\"].\n\n\nTiming: 6 min across the route-pattern slides. Point at each line and name which Module 2 concept it’s implementing — the whole point is “no new ideas, just syntax for old ones.” The multi-method slide is Final Q57 / Quiz 8 Q10; request.json is Final Q60. Students can test the POST /notes call by changing the URL and body in the requests cell."
   },
   {
     "objectID": "cosc420/notes/38.html#recap-module-2s-rest-vocabulary-in-flask",
     "href": "cosc420/notes/38.html#recap-module-2s-rest-vocabulary-in-flask",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Recap: Module 2’s REST Vocabulary, in Flask",
     "text": "Recap: Module 2’s REST Vocabulary, in Flask\nEverything you just wrote is Module 2’s REST anatomy, written as code instead of read off the wire:\n\n\n\n\n\n\n\nModule 2 concept\nFlask’s version\n\n\n\n\nA URL identifies a resource\n@app.route(\"/users/&lt;int:user_id&gt;\")\n\n\nAn HTTP verb says what to do\nmethods=[\"GET\"], methods=[\"POST\"], …\n\n\nA response has a status code\nreturn jsonify(...), 201\n\n\nA JSON body (Content-Type: application/json)\njsonify({...}) builds one for you\n\n\n\n\nTiming: 2 min. This table used to open the session; it now comes after the code, so every row points back at something students have just typed. Land it as “you already knew all of this — Flask is just the syntax.”"
   },
   {
     "objectID": "cosc420/notes/38.html#connecting-flask-to-mongodb",
     "href": "cosc420/notes/38.html#connecting-flask-to-mongodb",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Connecting Flask to MongoDB",
     "text": "Connecting Flask to MongoDB\nfrom flask import Flask, jsonify\nfrom pymongo import MongoClient\n\napp    = Flask(__name__)\nclient = MongoClient(\"mongodb+srv://...\")\ndb     = client[\"mydb\"]\n\n@app.route(\"/employees\")\ndef get_employees():\n    docs = list(db[\"employees\"].find({}, {\"_id\": 0}))\n    return jsonify(docs)\n\n@app.route(\"/employees/&lt;dept&gt;\")\ndef get_by_dept(dept):\n    docs = list(db[\"employees\"].find({\"dept\": dept}, {\"_id\": 0}))\n    return jsonify(docs)"
   },
   {
     "objectID": "cosc420/notes/38.html#connecting-flask-to-mongodb-whats-new",
     "href": "cosc420/notes/38.html#connecting-flask-to-mongodb-whats-new",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Connecting Flask to MongoDB: what’s new",
     "text": "Connecting Flask to MongoDB: what’s new\n\nSame MongoClient and .find(filter, projection) syntax from Lab 9 — nothing new there.\n{\"_id\": 0} is a projection that leaves out MongoDB’s auto-generated _id field, which jsonify can’t convert to JSON.\nlist(...) around .find() is necessary because find() returns a lazy cursor, and jsonify() needs an actual list.\nFlask doesn’t connect to any database by itself — you write the connection code, as above.\nAtlas → Network Access needs 0.0.0.0/0 (as Lab 9 allowed): Colab’s IP address changes every session.\nYour capstone’s five JSON endpoints follow this same pattern.\n\n\nTiming: 3 min (code + sub-slide). Say plainly: “this slide is the shape of your capstone’s endpoints, just with different collection names and filters.” The “Flask doesn’t connect to a database by itself” bullet is a distractor in Final Q60 and Quiz 8 Q10."
   },
   {
     "objectID": "cosc420/notes/38.html#pause-discuss-why-does-this-route-fail",
     "href": "cosc420/notes/38.html#pause-discuss-why-does-this-route-fail",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Pause & Discuss: Why Does This Route Fail?",
     "text": "Pause & Discuss: Why Does This Route Fail?\n\n\n\n\n\n\nBreather — think on your own (2 min), then we discuss\n\n\nA classmate writes this capstone endpoint:\n@app.route(\"/top-movies\")\ndef top_movies():\n    docs = db[\"top_movies\"].find({}, {\"_id\": 0})\n    return jsonify(docs)\n\nIt crashes when you open it in a browser. Why?\nOnce that’s fixed, a classmate sends it a POST request instead of a GET. What status code comes back, and which range is it in?\nWhat goes wrong if you remove {\"_id\": 0}?\n\n\n\n\n\nTiming: 4 min (≈2 min silent thinking, ≈2 min discussion), including the answer sub-slide."
   },
   {
     "objectID": "cosc420/notes/38.html#why-does-this-route-fail-answers",
     "href": "cosc420/notes/38.html#why-does-this-route-fail-answers",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Why does this route fail: answers",
     "text": "Why does this route fail: answers\n\nThe crash: list(...) is missing. find() returns a lazy cursor, and jsonify can’t turn a cursor into JSON, so the request fails with a 500. Fix: docs = list(db[\"top_movies\"].find({}, {\"_id\": 0})).\nPOST: the route only accepts GET by default, so Flask returns 405 Method Not Allowed — a 4xx: the client asked the wrong way, and retrying won’t help (Module 2 Session 5’s 4xx-vs-5xx callout).\nWithout {\"_id\": 0}: every document includes MongoDB’s _id, an ObjectId that jsonify can’t serialize, so it errors again (another 500).\n\n\nStudents hit all three of these in real capstone endpoints, so this also works as debugging practice for Dec 7/9."
   },
   {
     "objectID": "cosc420/notes/38.html#plotly-charts-from-a-dataframe",
     "href": "cosc420/notes/38.html#plotly-charts-from-a-dataframe",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Plotly: Charts from a DataFrame",
     "text": "Plotly: Charts from a DataFrame\nYour capstone dashboard draws its charts with Plotly, a Python charting library.\nimport pandas as pd\nimport plotly.express as px\n\ndf = pd.DataFrame({\"dept\": [\"Eng\", \"Sales\", \"HR\", \"Ops\"],\n                   \"headcount\": [12, 7, 3, 9]})\n\nfig = px.bar(df, x=\"dept\", y=\"headcount\",\n             title=\"Headcount by Department\",\n             labels={\"dept\": \"Department\", \"headcount\": \"Employees\"})\nfig.show()\n\nplotly.express (px) turns a DataFrame into a chart in one call: name the DataFrame, then which columns go on x and y, as strings.\ntitle= names the chart; labels= renames the axes (otherwise they show raw column names).\nfig.show() draws it right in the notebook, and it’s interactive: hover, zoom, pan.\nIn the capstone the DataFrame comes from MongoDB: pd.DataFrame(list(collection.find(...)))."
   },
   {
     "objectID": "cosc420/notes/38.html#plotly-tables-and-tweaks",
     "href": "cosc420/notes/38.html#plotly-tables-and-tweaks",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Plotly: Tables and Tweaks",
     "text": "Plotly: Tables and Tweaks\nimport plotly.graph_objects as go\n\nfig = go.Figure(go.Table(\n    header=dict(values=[\"Department\", \"Headcount\"]),\n    cells=dict(values=[df[\"dept\"], df[\"headcount\"]])))\nfig.update_layout(title=\"Headcount by Department\")\nfig.show()\n\nplotly.graph_objects (go) holds Plotly’s lower-level building blocks. You need it for tables.\ncells takes one list per column, in the same order as the header — column by column, not row by row.\nfig.update_layout(...) changes the whole figure: title=, height=, and xaxis_tickangle=-40 for long axis labels.\nToo many bars to read? Trim the DataFrame first in pandas: df.sort_values(\"headcount\", ascending=False).head(15)."
   },
   {
     "objectID": "cosc420/notes/38.html#plotly-in-a-flask-page",
     "href": "cosc420/notes/38.html#plotly-in-a-flask-page",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "Plotly in a Flask Page",
     "text": "Plotly in a Flask Page\nfig.show() is for notebooks. A web page needs HTML, and a figure can produce it:\n@app.route(\"/chart\")\ndef chart():\n    fig = px.bar(df, x=\"dept\", y=\"headcount\", title=\"Headcount\")\n    return fig.to_html(include_plotlyjs=\"cdn\")\n\nA Flask route can return HTML, not just JSON. The browser renders it as a page.\ninclude_plotlyjs=\"cdn\" makes the page load Plotly’s JavaScript from the web, which draws the chart in the browser.\nIn your capstone you only build the seven fig objects (Part 9). A provided helper turns them into HTML and lays them out as the 8-panel dashboard.\n\n\nTiming: 6 min for the three Plotly slides. Run the first two live in a Colab cell — the hover/zoom moment lands better than describing it. This is the only place the course teaches Plotly, and the capstone’s Part 9 needs px.bar (5 charts) and go.Table (2 tables): the column-by-column cells rule is where students most often go wrong. The “Flask can return HTML” bullet is the false option in Final Q60 (“Flask can only serve JSON responses”). The /chart route is for reading, not running: adding it to an app that has already served requests needs the full re-run from the troubleshooting slide."
   },
   {
     "objectID": "cosc420/notes/38.html#the-full-pipeline-end-to-end",
     "href": "cosc420/notes/38.html#the-full-pipeline-end-to-end",
-    "title": "lask REST API + The Full Pipeline",
+    "title": "Flask REST API + The Full Pipeline",
     "section": "The Full Pipeline — End to End",
     "text": "The Full Pipeline — End to End\n\nThis is the capstone’s pipeline with the real commands filled in. Every stage is a technology you’ve actually used, not a label you didn’t recognize.\n\nTiming: 2 min. Say “this is the pipeline from Week 1, Session 1, with every arrow now a command you’ve typed” — the closing slides come back to the original Day One version. The Day One diagram still has HDFS (Module 3 taught it); the capstone itself starts from Spark, since HDFS was dropped from it on Dec 7, 2026."
   },
@@ -12681,7 +12681,7 @@
     "href": "cosc420/notes/index.html",
     "title": "COSC420 — Slides",
     "section": "",
-    "text": "Lecture slide decks for COSC420.\n\n\n\n\n\n\n    \n      \n      \n    \n\n\n\n\n\n\nTitle\n\n\n\nDescription\n\n\n\n\n\n\n\n\nIntroduction\n\n\n\n\n\n\n\n\n\nProcesses vs. Threads\n\n\n\n\n\n\n\n\n\nLab 1: The Race Condition Game\n\n\n\n\n\n\n\n\n\nRace Conditions In Depth\n\n\n\n\n\n\n\n\n\nLab 2: Java Threading Exercises\n\n\n\n\n\n\n\n\n\nSynchronization, Locks, and Their Failure Modes\n\n\n\n\n\n\n\n\n\nThread Pools, ExecutorService\n\n\n\n\n\n\n\n\n\nReview\n\n\n\n\n\n\n\n\n\nCheckpoint 1: Fix a Synchronization Bug\n\n\n\n\n\n\n\n\n\nReview\n\n\n\n\n\n\n\n\n\nWhat Makes Distributed Systems Hard\n\n\n\n\n\n\n\n\n\nThe CAP Theorem\n\n\n\n\n\n\n\n\n\nCase Study Discussion: A Real Network Partition\n\n\n\n\n\n\n\n\n\nClient-Server Model & What Happens When You Type a URL\n\n\n\n\n\n\n\n\n\nREST APIs: Anatomy of a Request & Response\n\n\n\n\n\n\n\n\n\nCheckpoint 2: Reading a REST API Response\n\n\n\n\n\n\n\n\n\nLab 3: Calling a REST API in Java\n\n\n\n\n\n\n\n\n\nBig Data and MapReduce\n\n\n\n\n\n\n\n\n\nHadoop: HDFS, YARN & MapReduce Architecture\n\n\n\n\n\n\n\n\n\nMidterm Review\n\n\n\n\n\n\n\n\n\nLab 4: Write Your Own MapReduce Job\n\n\n\n\n\n\n\n\n\nLab 5: End-to-End Hadoop — HDFS + MapReduce\n\n\n\n\n\n\n\n\n\nPython Crash Course\n\n\n\n\n\n\n\n\n\nWhat Is Spark? Architecture, RDDs vs. DataFrames, Lazy Evaluation\n\n\n\n\n\n\n\n\n\nLab 6: Python in Colab + Your First Spark Session\n\n\n\n\n\n\n\n\n\nLoading, Filtering, and Selecting Data\n\n\n\n\n\n\n\n\n\nGroupBy, Aggregation, Joins, and Actions\n\n\n\n\n\n\n\n\n\nLab 7: PySpark Transformations\n\n\n\n\n\n\n\n\n\nCheckpoint: PySpark Transformations\n\n\n\n\n\n\n\n\n\nWhy Distribute Data? Replication, Sharding, and Single Points of Failure\n\n\n\n\n\n\n\n\n\nThe CAP Theorem, Revisited for Storage\n\n\n\n\n\n\n\n\n\nLab 8: PySpark Analysis of a Real Dataset\n\n\n\n\n\n\n\n\n\nThe Storage Design Worksheet\n\n\n\n\n\n\n\n\n\nThe NoSQL Landscape\n\n\n\n\n\n\n\n\n\nMongoDB: Collections, Documents, and CRUD\n\n\n\n\n\n\n\n\n\nLab 9: MongoDB Atlas CRUD\n\n\n\n\n\n\n\n\n\nCloud Computing: Renting Instead of Owning\n\n\n\n\n\n\n\n\n\nAutoscaling, Serverless & Microservices\n\n\n\n\n\n\n\n\n\nlask REST API + The Full Pipeline\n\n\n\n\n\n\n\n\n\nEL-01: EL1: Python Basics for Java Programmers\n\n\n\n\n\n\n\n\n\nEL2: Functions, Lists and Dictionaries: A Mini Ratings Pipeline\n\n\n\n\n\n\n\n\n\nNo matching items"
+    "text": "Lecture slide decks for COSC420.\n\n\n\n\n\n\n    \n      \n      \n    \n\n\n\n\n\n\nTitle\n\n\n\nDescription\n\n\n\n\n\n\n\n\nIntroduction\n\n\n\n\n\n\n\n\n\nProcesses vs. Threads\n\n\n\n\n\n\n\n\n\nLab 1: The Race Condition Game\n\n\n\n\n\n\n\n\n\nRace Conditions In Depth\n\n\n\n\n\n\n\n\n\nLab 2: Java Threading Exercises\n\n\n\n\n\n\n\n\n\nSynchronization, Locks, and Their Failure Modes\n\n\n\n\n\n\n\n\n\nThread Pools, ExecutorService\n\n\n\n\n\n\n\n\n\nReview\n\n\n\n\n\n\n\n\n\nCheckpoint 1: Fix a Synchronization Bug\n\n\n\n\n\n\n\n\n\nReview\n\n\n\n\n\n\n\n\n\nWhat Makes Distributed Systems Hard\n\n\n\n\n\n\n\n\n\nThe CAP Theorem\n\n\n\n\n\n\n\n\n\nCase Study Discussion: A Real Network Partition\n\n\n\n\n\n\n\n\n\nClient-Server Model & What Happens When You Type a URL\n\n\n\n\n\n\n\n\n\nREST APIs: Anatomy of a Request & Response\n\n\n\n\n\n\n\n\n\nCheckpoint 2: Reading a REST API Response\n\n\n\n\n\n\n\n\n\nLab 3: Calling a REST API in Java\n\n\n\n\n\n\n\n\n\nBig Data and MapReduce\n\n\n\n\n\n\n\n\n\nHadoop: HDFS, YARN & MapReduce Architecture\n\n\n\n\n\n\n\n\n\nMidterm Review\n\n\n\n\n\n\n\n\n\nLab 4: Write Your Own MapReduce Job\n\n\n\n\n\n\n\n\n\nLab 5: End-to-End Hadoop — HDFS + MapReduce\n\n\n\n\n\n\n\n\n\nPython Crash Course\n\n\n\n\n\n\n\n\n\nWhat Is Spark? Architecture, RDDs vs. DataFrames, Lazy Evaluation\n\n\n\n\n\n\n\n\n\nLab 6: Python in Colab + Your First Spark Session\n\n\n\n\n\n\n\n\n\nLoading, Filtering, and Selecting Data\n\n\n\n\n\n\n\n\n\nGroupBy, Aggregation, Joins, and Actions\n\n\n\n\n\n\n\n\n\nLab 7: PySpark Transformations\n\n\n\n\n\n\n\n\n\nCheckpoint: PySpark Transformations\n\n\n\n\n\n\n\n\n\nWhy Distribute Data? Replication, Sharding, and Single Points of Failure\n\n\n\n\n\n\n\n\n\nThe CAP Theorem, Revisited for Storage\n\n\n\n\n\n\n\n\n\nLab 8: PySpark Analysis of a Real Dataset\n\n\n\n\n\n\n\n\n\nThe Storage Design Worksheet\n\n\n\n\n\n\n\n\n\nThe NoSQL Landscape\n\n\n\n\n\n\n\n\n\nMongoDB: Collections, Documents, and CRUD\n\n\n\n\n\n\n\n\n\nLab 9: MongoDB Atlas CRUD\n\n\n\n\n\n\n\n\n\nCloud Computing: Renting Instead of Owning\n\n\n\n\n\n\n\n\n\nAutoscaling, Serverless & Microservices\n\n\n\n\n\n\n\n\n\nFlask REST API + The Full Pipeline\n\n\n\n\n\n\n\n\n\nEL-01: EL1: Python Basics for Java Programmers\n\n\n\n\n\n\n\n\n\nEL2: Functions, Lists and Dictionaries: A Mini Ratings Pipeline\n\n\n\n\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "cosc420/slides/module_2.html#what-makes-distributed-systems-hard",
