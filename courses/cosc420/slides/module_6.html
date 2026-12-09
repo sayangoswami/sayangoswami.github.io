@@ -1090,7 +1090,7 @@ SI
 <p><strong>Before Wednesday (Dec 2)</strong></p>
 </div>
 <div class="callout-content">
-<p>Bring a laptop. Wednesday you’ll write a small web server with <strong>Flask</strong> (a Python library for building REST APIs) and run it <em>on your laptop</em>, not in Colab. Try the setup steps on the Dec 2 slides “Setting Up Flask on Your Laptop” (Windows and macOS/Linux versions) beforehand, and bring any error message you get.</p>
+<p>Bring a laptop (a Chromebook is fine). Wednesday you’ll write a small web server with <strong>Flask</strong> (a Python library for building REST APIs) and run it <strong>in Colab</strong>, exactly the way your capstone will. Nothing to install: just be signed in to Google, and have your Lab 9 Atlas connection string handy.</p>
 </div>
 </div>
 </div>
@@ -1131,14 +1131,14 @@ SI
 <tbody>
 <tr class="odd">
 <td>Recap: From Consuming APIs to Building One</td>
-<td>3 min</td>
+<td>2 min</td>
 </tr>
 <tr class="even">
 <td>What Is Flask?</td>
 <td>3 min</td>
 </tr>
 <tr class="odd">
-<td>Setting Up Flask on Your Laptop (Windows / macOS / Linux)</td>
+<td>Running Flask in Colab</td>
 <td>4 min</td>
 </tr>
 <tr class="even">
@@ -1154,40 +1154,44 @@ SI
 <td>2 min</td>
 </tr>
 <tr class="odd">
-<td>Connecting Flask to MongoDB (+ laptop vs.&nbsp;Colab)</td>
-<td>4 min</td>
+<td>Connecting Flask to MongoDB</td>
+<td>3 min</td>
 </tr>
 <tr class="even">
 <td>Pause &amp; Discuss: Why Does This Route Fail?</td>
 <td>4 min</td>
 </tr>
 <tr class="odd">
-<td>The Full Pipeline — End to End</td>
-<td>4 min</td>
+<td>Plotly: charts, tables, and charts in a Flask page</td>
+<td>6 min</td>
 </tr>
 <tr class="even">
-<td>Lab 10 Preview</td>
-<td>3 min</td>
+<td>The Full Pipeline — End to End</td>
+<td>2 min</td>
 </tr>
 <tr class="odd">
+<td>Capstone Kickoff Preview</td>
+<td>3 min</td>
+</tr>
+<tr class="even">
 <td>Quiz 8 Preview</td>
 <td>2 min</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Module 6 Summary</td>
 <td>2 min</td>
 </tr>
-<tr class="odd">
-<td>Remember Day One?</td>
-<td>4 min</td>
-</tr>
 <tr class="even">
-<td>Course Wrap-Up</td>
+<td>Remember Day One?</td>
 <td>3 min</td>
+</tr>
+<tr class="odd">
+<td>Course Wrap-Up</td>
+<td>2 min</td>
 </tr>
 </tbody>
 </table>
-<p>~49 min, so little slack — setup only fits in 4 min if students arrive with Python and Flask already installed (announced Nov 30; see the Checkpoint 8 slide). If the room is stuck on installs, shorten the Module 2 recap table and “Remember Day One?” rather than the route slides. This is the last content day of the semester (Dec 4 is Lab 10 + Quiz 8; Dec 7/9 are capstone work days; Dec 11 is demos). Let the closing slides run long rather than rushing them — they’re the payoff of the whole semester.</p>
+<p>~49 min, so little slack. Everything runs in Colab (as the capstone does), so there’s no install step to lose time on — students only need to be signed in to Google (announced Nov 30; see the Checkpoint 8 slide). If the room falls behind, shorten the Module 2 recap table and “Remember Day One?” rather than the route or Plotly slides: the capstone’s Part 9 depends on Plotly, and this is the only place it’s taught. This is the last content day of the semester (Dec 4 is the capstone kickoff + Quiz 8; Dec 7/9/11 are capstone work days; the capstone is due Mon Dec 14). Let the closing slides run long rather than rushing them — they’re the payoff of the whole semester.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1248,58 +1252,37 @@ SI
       }</style></aside>
 </div>
 </section>
-<section id="setting-up-flask-on-your-laptop" class="slide level2">
-<h2>Setting Up Flask on Your Laptop</h2>
-<p>Until now, all your Python ran in <strong>Colab</strong>, where packages are one <code>!pip install</code> away. A Flask server has to run <em>on your own laptop</em> (that’s where the capstone demo runs), so today you set up Python there.</p>
-<div class="fragment">
+<section id="running-flask-in-colab" class="slide level2">
+<h2>Running Flask in Colab</h2>
+<p>Lab 3’s server was someone else’s machine. Today’s server runs on the <strong>Colab VM</strong> — the same machine your notebook’s code runs on.</p>
 <ul>
-<li class="fragment">You need <strong>Python 3.9 or newer</strong>. If you don’t have it, install it from <em>python.org</em>.</li>
-<li class="fragment">You’ll make a <strong>virtual environment</strong> (<code>.venv</code>): a <em>private folder of packages</em> for this project. Installing into it needs <em>no admin rights</em> and can’t break any other Python on your machine.</li>
-<li class="fragment">The commands differ slightly between <em>Windows</em> and <em>macOS/Linux</em> — pick your slide next.</li>
-</ul>
-</div>
-<div class="fragment">
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>Note</strong></p>
-</div>
-<div class="callout-content">
-<p>Make a new folder for today’s work (e.g.&nbsp;<code>flask-demo</code>) and open a terminal <em>in that folder</em>. On Windows: open the folder in File Explorer, then type <code>powershell</code> in the address bar and press Enter.</p>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="setup-on-windows-powershell-or-command-prompt" class="slide level2">
-<h2>Setup on Windows (PowerShell or Command Prompt)</h2>
-<pre><code>py --version
-py -m venv .venv
-.venv\Scripts\python -m pip install flask pymongo requests plotly pandas</code></pre>
-<ul>
-<li class="fragment"><code>py</code> is the <em>Python launcher</em> that the python.org installer adds. When installing, tick <strong>“Add python.exe to PATH”</strong>.</li>
-<li class="fragment">If <code>py</code> isn’t found but <code>python --version</code> works, use <code>python</code> in place of <code>py</code> everywhere.</li>
-<li class="fragment">If typing <code>python</code> <em>opens the Microsoft Store</em> instead, Python isn’t installed yet — use the python.org installer.</li>
-<li class="fragment">We call <code>.venv\Scripts\python</code> <em>directly</em> instead of “activating” the environment, which avoids PowerShell’s script-permission errors.</li>
+<li class="fragment">On your own computer you’d start Flask with <code>app.run(debug=True)</code>: a <em>development server</em> that <em>reloads automatically</em> when you save your file.</li>
+<li class="fragment">In a notebook that call <em>never returns</em>: the cell stays busy forever, and you can’t run anything else.</li>
+<li class="fragment">So instead we start the same development server <em>in the background</em>, and ask Colab for a <em>private link</em> to it.</li>
 </ul>
 </section>
-<section id="setup-on-macos-linux-terminal" class="slide level2">
-<h2>Setup on macOS / Linux (Terminal)</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a></a><span class="ex">python3</span> <span class="at">--version</span></span>
-<span id="cb2-2"><a></a><span class="ex">python3</span> <span class="at">-m</span> venv .venv</span>
-<span id="cb2-3"><a></a><span class="ex">.venv/bin/python</span> <span class="at">-m</span> pip install flask pymongo requests plotly pandas</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="running-flask-in-colab-the-helper" class="slide level2">
+<h2>Running Flask in Colab: the helper</h2>
+<p>Paste this into a cell and run it once (again after any runtime reset):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a></a><span class="im">import</span> threading</span>
+<span id="cb1-2"><a></a><span class="im">from</span> werkzeug.serving <span class="im">import</span> make_server</span>
+<span id="cb1-3"><a></a><span class="im">from</span> google.colab <span class="im">import</span> output</span>
+<span id="cb1-4"><a></a></span>
+<span id="cb1-5"><a></a><span class="kw">def</span> start(app, path<span class="op">=</span><span class="st">"/"</span>):</span>
+<span id="cb1-6"><a></a>    <span class="kw">global</span> server</span>
+<span id="cb1-7"><a></a>    <span class="cf">if</span> <span class="st">"server"</span> <span class="kw">in</span> <span class="bu">globals</span>():                 <span class="co"># restarting? stop the old server first</span></span>
+<span id="cb1-8"><a></a>        server.shutdown()<span class="op">;</span> server.server_close()</span>
+<span id="cb1-9"><a></a>    server <span class="op">=</span> make_server(<span class="st">"0.0.0.0"</span>, <span class="dv">5000</span>, app)</span>
+<span id="cb1-10"><a></a>    threading.Thread(target<span class="op">=</span>server.serve_forever, daemon<span class="op">=</span><span class="va">True</span>).start()</span>
+<span id="cb1-11"><a></a>    output.serve_kernel_port_as_window(<span class="dv">5000</span>, path<span class="op">=</span>path)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li class="fragment">Use <code>python3</code>, not <code>python</code> — on many Macs <code>python</code> <em>doesn’t exist</em> or is an old version.</li>
-<li class="fragment">On a fresh Mac, <code>python3</code> may offer to <em>install developer tools</em>: accept, or install Python from python.org instead.</li>
-<li class="fragment">On Ubuntu/Debian, if <code>venv</code> fails, run <code>sudo apt install python3-venv</code> first.</li>
+<li class="fragment"><code>make_server</code> builds the <em>same development server</em> <code>app.run</code> would, without auto-reload.</li>
+<li class="fragment">The <em>background thread</em> keeps it answering requests while you go on using the notebook.</li>
+<li class="fragment"><code>serve_kernel_port_as_window</code> prints a <em>link that tunnels your browser</em> to port 5000 on the Colab VM. Only you, signed in, can open it. <strong>Use Chrome.</strong></li>
+<li class="fragment">Your capstone’s Part 10 is <em>this exact code</em>.</li>
 </ul>
-<div class="fragment">
-<p>Either way, the last command installs everything for <em>today and the capstone</em> (<code>plotly</code> and <code>pandas</code> are for its dashboard).</p>
 <aside class="notes">
-<p><strong>Timing: 4 min for the three setup slides</strong> — only if students arrive set up. Announce on Nov 30 (the Checkpoint 8 slide has a reminder) that they should try these steps before class and come with any error message. Walk the room during the first route if people are stuck; pair a stuck student with a neighbour rather than debugging installs from the front. Students without a working laptop can use a classroom desktop (the capstone README allows this). Calling the venv’s <code>python</code> directly is deliberate: <code>Activate.ps1</code> fails on many student Windows machines with an execution-policy error, and the direct path behaves identically in PowerShell, cmd, and bash.</p>
+<p><strong>Timing: 4 min for the two Colab slides.</strong> Don’t explain threads in depth — “it runs in the background, like a Java thread from Module 1” is enough, and it’s a nice callback. The key point for Final Q60 is the first slide’s <code>app.run(debug=True)</code> bullet: students should still know what it does, even though a notebook can’t use it. Safari and Brave block Colab’s port-forwarding link (third-party cookies); Chrome works.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1311,85 +1294,55 @@ py -m venv .venv
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</div>
 </section>
 <section id="your-first-flask-route" class="slide level2">
 <h2>Your First Flask Route</h2>
-<p>Save this as <code>app.py</code> in your folder:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a></a><span class="im">from</span> flask <span class="im">import</span> Flask, jsonify</span>
-<span id="cb3-2"><a></a>app <span class="op">=</span> Flask(<span class="va">__name__</span>)</span>
-<span id="cb3-3"><a></a></span>
-<span id="cb3-4"><a></a><span class="at">@app.route</span>(<span class="st">"/hello"</span>)</span>
-<span id="cb3-5"><a></a><span class="kw">def</span> hello():</span>
-<span id="cb3-6"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"message"</span>: <span class="st">"Hello, World!"</span>})</span>
-<span id="cb3-7"><a></a></span>
-<span id="cb3-8"><a></a><span class="at">@app.route</span>(<span class="st">"/users/&lt;int:user_id&gt;"</span>)</span>
-<span id="cb3-9"><a></a><span class="kw">def</span> get_user(user_id):</span>
-<span id="cb3-10"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"id"</span>: user_id, <span class="st">"name"</span>: <span class="st">"Alice"</span>})</span>
-<span id="cb3-11"><a></a></span>
-<span id="cb3-12"><a></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
-<span id="cb3-13"><a></a>    app.run(debug<span class="op">=</span><span class="va">True</span>, port<span class="op">=</span><span class="dv">5000</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>In a new cell:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a></a><span class="im">from</span> flask <span class="im">import</span> Flask, jsonify</span>
+<span id="cb2-2"><a></a>app <span class="op">=</span> Flask(<span class="va">__name__</span>)</span>
+<span id="cb2-3"><a></a></span>
+<span id="cb2-4"><a></a><span class="at">@app.route</span>(<span class="st">"/hello"</span>)</span>
+<span id="cb2-5"><a></a><span class="kw">def</span> hello():</span>
+<span id="cb2-6"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"message"</span>: <span class="st">"Hello, World!"</span>})</span>
+<span id="cb2-7"><a></a></span>
+<span id="cb2-8"><a></a><span class="at">@app.route</span>(<span class="st">"/users/&lt;int:user_id&gt;"</span>)</span>
+<span id="cb2-9"><a></a><span class="kw">def</span> get_user(user_id):</span>
+<span id="cb2-10"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"id"</span>: user_id, <span class="st">"name"</span>: <span class="st">"Alice"</span>})</span>
+<span id="cb2-11"><a></a></span>
+<span id="cb2-12"><a></a>start(app, path<span class="op">=</span><span class="st">"/hello"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li class="fragment"><code>@app.route("/hello")</code> is a <strong>decorator</strong>: it <em>wraps the function right below it</em>. Read it as “whenever a request arrives at <code>/hello</code>, call this function and send back what it returns.”</li>
 <li class="fragment"><code>&lt;int:user_id&gt;</code> <em>captures part of the path</em> as an argument — a request to <code>/users/42</code> calls <code>get_user(42)</code>.</li>
 </ul>
 </section>
-<section id="running-it" class="slide level2">
-<h2>Running it</h2>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Windows</th>
-<th>macOS / Linux</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>.venv\Scripts\python app.py</code></td>
-<td><code>.venv/bin/python app.py</code></td>
-</tr>
-</tbody>
-</table>
-<p>Among the lines the terminal prints:</p>
-<pre><code> * Running on http://127.0.0.1:5000
-Press CTRL+C to quit
- * Debugger is active!</code></pre>
-<div class="fragment">
-<ul>
-<li>The server <em>keeps running</em> and the terminal stays busy — that’s normal. <em>Ctrl+C</em> stops it (on every OS).</li>
-<li><code>127.0.0.1</code>, also called <strong><code>localhost</code></strong>, means <em>this machine</em>: only your own browser can reach the server.</li>
-</ul>
-</div>
-</section>
 <section id="running-it-what-you-see" class="slide level2">
 <h2>Running it: what you see</h2>
-<p>Visit <code>http://localhost:5000/hello</code> and <code>http://localhost:5000/users/42</code> in a browser:</p>
-<pre><code>{
-  "message": "Hello, World!"
-}</code></pre>
-<pre><code>{
-  "id": 42,
-  "name": "Alice"
-}</code></pre>
+<p>Click the link the cell prints. The new tab shows:</p>
+<pre><code>{"message":"Hello, World!"}</code></pre>
+<div class="fragment">
+<p>Now replace <code>/hello</code> at the end of that tab’s address with <code>/users/42</code>:</p>
+<pre><code>{"id":42,"name":"Alice"}</code></pre>
+</div>
 </section>
 <section id="running-it-what-just-happened" class="slide level2">
 <h2>Running it: what just happened</h2>
 <ul>
 <li class="fragment"><code>jsonify(...)</code> turned a Python dict into a <em>real HTTP response</em>: a JSON body, status <code>200</code>, and the header <code>Content-Type: application/json</code> set for you.</li>
-<li class="fragment"><code>debug=True</code> starts a <em>development server</em> that <em>reloads automatically</em> when you save the file, and shows a detailed error page when a route crashes. Never use it for a real public site.</li>
 <li class="fragment">A request to <code>/users/abc</code> gets a <strong><code>404 Not Found</code></strong> — <code>abc</code> isn’t an <code>int</code>, so no route matches.</li>
+<li class="fragment">The server is <em>still running</em> in the background. It keeps answering until the runtime resets or you call <code>start(app)</code> again.</li>
+<li class="fragment">No debug mode here: when a route crashes, the browser just shows <strong><code>500 Internal Server Error</code></strong>. To see the real Python error, call the route from a cell instead: <code>app.testing = True</code> then <code>app.test_client().get("/hello")</code>.</li>
 </ul>
 </section>
-<section id="if-it-doesnt-start" class="slide level2">
-<h2>If it doesn’t start</h2>
+<section id="if-it-doesnt-work" class="slide level2">
+<h2>If it doesn’t work</h2>
 <ul>
-<li class="fragment"><strong><code>ModuleNotFoundError: No module named 'flask'</code></strong> — you ran a <em>different</em> Python. Run it with the venv’s Python, exactly as on the previous slide.</li>
-<li class="fragment"><strong>macOS: “Address already in use”</strong>, or the browser shows <em>403 Forbidden</em> — macOS’s <em>AirPlay Receiver</em> uses port 5000. Turn it off (System Settings → General → AirDrop &amp; Handoff), or use <code>port=5001</code> in <code>app.run</code> and in the URL.</li>
-<li class="fragment"><strong>Windows: a firewall pop-up</strong> on the first run — your browser on the same machine works either way; you can click <em>Cancel</em>.</li>
-<li class="fragment"><strong>“This site can’t be reached”</strong> — the server isn’t running (check the terminal for an error), or the URL is missing <code>:5000</code>.</li>
+<li class="fragment"><strong>The link opens a blank page or a Google error</strong> — Safari and Brave block Colab’s link. Use <em>Chrome</em>.</li>
+<li class="fragment"><strong>You changed a route, but the browser shows the old result</strong> — the old server is still running your old code. Re-run the cell with <code>app = Flask(__name__)</code> <em>and all its routes</em>, which ends with <code>start(app)</code>.</li>
+<li class="fragment"><strong><code>AssertionError: The setup method 'route' can no longer be called</code></strong> — you added a route to an app that has already answered a request. Same fix: re-run the <em>whole</em> app cell, from <code>app = Flask(__name__)</code> down.</li>
+<li class="fragment"><strong><code>NameError: name 'start' is not defined</code></strong> — run the helper cell first (Colab forgot it after a reset).</li>
 </ul>
 <aside class="notes">
-<p><strong>Timing: 5 min (the code slide and its sub-slides, plus troubleshooting as needed).</strong> The decorator explanation is genuinely new depth for this audience — don’t assume “decorator” is a familiar Python concept, spell it out plainly as “wraps the function below it.” Ask students to predict the browser output before revealing it. With <code>debug=True</code> Flask pretty-prints the JSON as shown; without it, the same JSON comes back on one line. The <code>debug=True</code> bullet is Final Q60; the Content-Type detail is Final Q58 / Quiz 8 Q10. The troubleshooting slide is for study afterwards and for the room while you circulate — don’t read it out unless several students hit the same error. Flask itself prints the AirPlay hint when port 5000 is taken on a Mac.</p>
+<p><strong>Timing: 5 min (the code slide and its sub-slides, plus troubleshooting as needed).</strong> The decorator explanation is genuinely new depth for this audience — don’t assume “decorator” is a familiar Python concept, spell it out plainly as “wraps the function below it.” Ask students to predict the browser output before revealing it. The Content-Type detail is Final Q58 / Quiz 8 Q10. The troubleshooting slide is for study afterwards and for the room while you circulate — don’t read it out unless several students hit the same error. The “re-run the whole app cell” rule matters for the next slides: tell students to keep <em>one</em> app cell and add each new route to it, rather than putting routes in separate cells.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1404,14 +1357,14 @@ Press CTRL+C to quit
 </section>
 <section id="flask-route-patterns-query-parameters" class="slide level2">
 <h2>Flask Route Patterns: Query Parameters</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a></a><span class="im">from</span> flask <span class="im">import</span> request</span>
-<span id="cb7-2"><a></a></span>
-<span id="cb7-3"><a></a><span class="co"># GET /search?q=python&amp;limit=5</span></span>
-<span id="cb7-4"><a></a><span class="at">@app.route</span>(<span class="st">"/search"</span>)</span>
-<span id="cb7-5"><a></a><span class="kw">def</span> search():</span>
-<span id="cb7-6"><a></a>    q     <span class="op">=</span> request.args.get(<span class="st">"q"</span>, <span class="st">""</span>)</span>
-<span id="cb7-7"><a></a>    limit <span class="op">=</span> <span class="bu">int</span>(request.args.get(<span class="st">"limit"</span>, <span class="dv">10</span>))</span>
-<span id="cb7-8"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"query"</span>: q, <span class="st">"limit"</span>: limit, <span class="st">"results"</span>: []})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a></a><span class="im">from</span> flask <span class="im">import</span> request</span>
+<span id="cb5-2"><a></a></span>
+<span id="cb5-3"><a></a><span class="co"># GET /search?q=python&amp;limit=5</span></span>
+<span id="cb5-4"><a></a><span class="at">@app.route</span>(<span class="st">"/search"</span>)</span>
+<span id="cb5-5"><a></a><span class="kw">def</span> search():</span>
+<span id="cb5-6"><a></a>    q     <span class="op">=</span> request.args.get(<span class="st">"q"</span>, <span class="st">""</span>)</span>
+<span id="cb5-7"><a></a>    limit <span class="op">=</span> <span class="bu">int</span>(request.args.get(<span class="st">"limit"</span>, <span class="dv">10</span>))</span>
+<span id="cb5-8"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"query"</span>: q, <span class="st">"limit"</span>: limit, <span class="st">"results"</span>: []})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li class="fragment"><code>request</code> is the <em>request currently being handled</em>; Flask fills it in for you on each call.</li>
 <li class="fragment"><code>request.args.get(name, default)</code> reads a <em>query parameter</em> — the part of the URL after <code>?</code>.</li>
@@ -1423,11 +1376,11 @@ Press CTRL+C to quit
 </section>
 <section id="flask-route-patterns-post-with-a-json-body" class="slide level2">
 <h2>Flask Route Patterns: POST with a JSON Body</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a></a><span class="at">@app.route</span>(<span class="st">"/users"</span>, methods<span class="op">=</span>[<span class="st">"POST"</span>])</span>
-<span id="cb8-2"><a></a><span class="kw">def</span> create_user():</span>
-<span id="cb8-3"><a></a>    data <span class="op">=</span> request.get_json()        <span class="co"># or: request.json</span></span>
-<span id="cb8-4"><a></a>    name <span class="op">=</span> data[<span class="st">"name"</span>]</span>
-<span id="cb8-5"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"created"</span>: name}), <span class="dv">201</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a></a><span class="at">@app.route</span>(<span class="st">"/users"</span>, methods<span class="op">=</span>[<span class="st">"POST"</span>])</span>
+<span id="cb6-2"><a></a><span class="kw">def</span> create_user():</span>
+<span id="cb6-3"><a></a>    data <span class="op">=</span> request.get_json()        <span class="co"># or: request.json</span></span>
+<span id="cb6-4"><a></a>    name <span class="op">=</span> data[<span class="st">"name"</span>]</span>
+<span id="cb6-5"><a></a>    <span class="cf">return</span> jsonify({<span class="st">"created"</span>: name}), <span class="dv">201</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li class="fragment"><code>methods=["POST"]</code> is Module 2’s <code>POST</code> verb, named explicitly — <em>without it, a route only accepts <code>GET</code></em>.</li>
 <li class="fragment"><code>request.get_json()</code> (or its shorthand <code>request.json</code>) <em>reads the request’s JSON body</em> — the counterpart to <code>jsonify()</code> on the way out.</li>
@@ -1436,17 +1389,20 @@ Press CTRL+C to quit
 </section>
 <section id="trying-the-post-route" class="slide level2">
 <h2>Trying the POST route</h2>
-<p>A browser’s address bar can only send <code>GET</code>. To send a <code>POST</code>, save this as <code>try_post.py</code> and run it <em>in a second terminal</em> (same folder, same venv command), while the server keeps running in the first:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a></a><span class="im">import</span> requests</span>
-<span id="cb9-2"><a></a></span>
-<span id="cb9-3"><a></a>r <span class="op">=</span> requests.post(<span class="st">"http://localhost:5000/users"</span>, json<span class="op">=</span>{<span class="st">"name"</span>: <span class="st">"Ada"</span>})</span>
-<span id="cb9-4"><a></a><span class="bu">print</span>(r.status_code, r.json())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>A browser’s address bar can only send <code>GET</code>. To send a <code>POST</code>, run this in <em>another cell</em> while the server keeps running in the background:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a></a><span class="im">import</span> requests</span>
+<span id="cb7-2"><a></a></span>
+<span id="cb7-3"><a></a>r <span class="op">=</span> requests.post(<span class="st">"http://localhost:5000/users"</span>, json<span class="op">=</span>{<span class="st">"name"</span>: <span class="st">"Ada"</span>})</span>
+<span id="cb7-4"><a></a><span class="bu">print</span>(r.status_code, r.json())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="fragment">
 <p>Output:</p>
 <pre><code>201 {'created': 'Ada'}</code></pre>
-<p><code>json=...</code> sends the dict as a JSON body <em>and</em> sets <code>Content-Type: application/json</code> — which <code>request.get_json()</code> on the server requires.</p>
+<ul>
+<li class="fragment"><code>localhost</code> means <em>this machine</em> — here, the Colab VM, which is exactly where the server is running. So a cell can call it directly; no link needed.</li>
+<li class="fragment"><code>json=...</code> sends the dict as a JSON body <em>and</em> sets <code>Content-Type: application/json</code> — which <code>request.get_json()</code> on the server requires.</li>
+</ul>
 <aside class="notes">
-<p>We use a Python client script rather than <code>curl</code> on purpose: the usual <code>curl -X POST ... -d '{"name": "Ada"}'</code> one-liner breaks on Windows (cmd doesn’t accept the single quotes; in Windows PowerShell 5.1 <code>curl</code> is an alias for <code>Invoke-WebRequest</code> with different flags). The <code>requests</code> script behaves the same on every OS and was installed with Flask during setup.</p>
+<p>Remind students the <code>POST /users</code> route has to be in the <em>same</em> app cell as the others, followed by <code>start(app)</code>, before this works (the troubleshooting slide’s rule). We use <code>requests</code> rather than <code>curl</code> because it’s the same Lab 3 idea in Python, and it’s already installed in Colab.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1462,21 +1418,21 @@ Press CTRL+C to quit
 </section>
 <section id="flask-route-patterns-get-and-post-on-one-url" class="slide level2">
 <h2>Flask Route Patterns: GET and POST on One URL</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a></a>notes <span class="op">=</span> []</span>
-<span id="cb11-2"><a></a></span>
-<span id="cb11-3"><a></a><span class="at">@app.route</span>(<span class="st">"/notes"</span>, methods<span class="op">=</span>[<span class="st">"GET"</span>, <span class="st">"POST"</span>])</span>
-<span id="cb11-4"><a></a><span class="kw">def</span> handle_notes():</span>
-<span id="cb11-5"><a></a>    <span class="cf">if</span> request.method <span class="op">==</span> <span class="st">"POST"</span>:</span>
-<span id="cb11-6"><a></a>        notes.append(request.json[<span class="st">"text"</span>])</span>
-<span id="cb11-7"><a></a>        <span class="cf">return</span> jsonify({<span class="st">"count"</span>: <span class="bu">len</span>(notes)}), <span class="dv">201</span></span>
-<span id="cb11-8"><a></a>    <span class="cf">return</span> jsonify(notes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a></a>notes <span class="op">=</span> []</span>
+<span id="cb9-2"><a></a></span>
+<span id="cb9-3"><a></a><span class="at">@app.route</span>(<span class="st">"/notes"</span>, methods<span class="op">=</span>[<span class="st">"GET"</span>, <span class="st">"POST"</span>])</span>
+<span id="cb9-4"><a></a><span class="kw">def</span> handle_notes():</span>
+<span id="cb9-5"><a></a>    <span class="cf">if</span> request.method <span class="op">==</span> <span class="st">"POST"</span>:</span>
+<span id="cb9-6"><a></a>        notes.append(request.json[<span class="st">"text"</span>])</span>
+<span id="cb9-7"><a></a>        <span class="cf">return</span> jsonify({<span class="st">"count"</span>: <span class="bu">len</span>(notes)}), <span class="dv">201</span></span>
+<span id="cb9-8"><a></a>    <span class="cf">return</span> jsonify(notes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li class="fragment">One route can accept <em>several verbs</em>: list them all in <code>methods=[...]</code>.</li>
 <li class="fragment"><code>request.method</code> tells you <em>which verb arrived</em>, so one function can do both jobs.</li>
 <li class="fragment"><code>POST /notes</code> with <code>{"text": "hi"}</code> → <code>201</code>, <code>{"count": 1}</code>. Then <code>GET /notes</code> → <code>200</code>, <code>["hi"]</code>.</li>
 </ul>
 <aside class="notes">
-<p><strong>Timing: 6 min across the route-pattern slides.</strong> Point at each line and name which Module 2 concept it’s implementing — the whole point is “no new ideas, just syntax for old ones.” The multi-method slide is Final Q57 / Quiz 8 Q10; <code>request.json</code> is Final Q60. Students can test the <code>POST /notes</code> call by changing the URL and body in <code>try_post.py</code>.</p>
+<p><strong>Timing: 6 min across the route-pattern slides.</strong> Point at each line and name which Module 2 concept it’s implementing — the whole point is “no new ideas, just syntax for old ones.” The multi-method slide is Final Q57 / Quiz 8 Q10; <code>request.json</code> is Final Q60. Students can test the <code>POST /notes</code> call by changing the URL and body in the <code>requests</code> cell.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1538,22 +1494,22 @@ Press CTRL+C to quit
 </section>
 <section id="connecting-flask-to-mongodb" class="slide level2">
 <h2>Connecting Flask to MongoDB</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a></a><span class="im">from</span> flask <span class="im">import</span> Flask, jsonify</span>
-<span id="cb12-2"><a></a><span class="im">from</span> pymongo <span class="im">import</span> MongoClient</span>
-<span id="cb12-3"><a></a></span>
-<span id="cb12-4"><a></a>app    <span class="op">=</span> Flask(<span class="va">__name__</span>)</span>
-<span id="cb12-5"><a></a>client <span class="op">=</span> MongoClient(<span class="st">"mongodb+srv://..."</span>)</span>
-<span id="cb12-6"><a></a>db     <span class="op">=</span> client[<span class="st">"mydb"</span>]</span>
-<span id="cb12-7"><a></a></span>
-<span id="cb12-8"><a></a><span class="at">@app.route</span>(<span class="st">"/employees"</span>)</span>
-<span id="cb12-9"><a></a><span class="kw">def</span> get_employees():</span>
-<span id="cb12-10"><a></a>    docs <span class="op">=</span> <span class="bu">list</span>(db[<span class="st">"employees"</span>].find({}, {<span class="st">"_id"</span>: <span class="dv">0</span>}))</span>
-<span id="cb12-11"><a></a>    <span class="cf">return</span> jsonify(docs)</span>
-<span id="cb12-12"><a></a></span>
-<span id="cb12-13"><a></a><span class="at">@app.route</span>(<span class="st">"/employees/&lt;dept&gt;"</span>)</span>
-<span id="cb12-14"><a></a><span class="kw">def</span> get_by_dept(dept):</span>
-<span id="cb12-15"><a></a>    docs <span class="op">=</span> <span class="bu">list</span>(db[<span class="st">"employees"</span>].find({<span class="st">"dept"</span>: dept}, {<span class="st">"_id"</span>: <span class="dv">0</span>}))</span>
-<span id="cb12-16"><a></a>    <span class="cf">return</span> jsonify(docs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a></a><span class="im">from</span> flask <span class="im">import</span> Flask, jsonify</span>
+<span id="cb10-2"><a></a><span class="im">from</span> pymongo <span class="im">import</span> MongoClient</span>
+<span id="cb10-3"><a></a></span>
+<span id="cb10-4"><a></a>app    <span class="op">=</span> Flask(<span class="va">__name__</span>)</span>
+<span id="cb10-5"><a></a>client <span class="op">=</span> MongoClient(<span class="st">"mongodb+srv://..."</span>)</span>
+<span id="cb10-6"><a></a>db     <span class="op">=</span> client[<span class="st">"mydb"</span>]</span>
+<span id="cb10-7"><a></a></span>
+<span id="cb10-8"><a></a><span class="at">@app.route</span>(<span class="st">"/employees"</span>)</span>
+<span id="cb10-9"><a></a><span class="kw">def</span> get_employees():</span>
+<span id="cb10-10"><a></a>    docs <span class="op">=</span> <span class="bu">list</span>(db[<span class="st">"employees"</span>].find({}, {<span class="st">"_id"</span>: <span class="dv">0</span>}))</span>
+<span id="cb10-11"><a></a>    <span class="cf">return</span> jsonify(docs)</span>
+<span id="cb10-12"><a></a></span>
+<span id="cb10-13"><a></a><span class="at">@app.route</span>(<span class="st">"/employees/&lt;dept&gt;"</span>)</span>
+<span id="cb10-14"><a></a><span class="kw">def</span> get_by_dept(dept):</span>
+<span id="cb10-15"><a></a>    docs <span class="op">=</span> <span class="bu">list</span>(db[<span class="st">"employees"</span>].find({<span class="st">"dept"</span>: dept}, {<span class="st">"_id"</span>: <span class="dv">0</span>}))</span>
+<span id="cb10-16"><a></a>    <span class="cf">return</span> jsonify(docs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="connecting-flask-to-mongodb-whats-new" class="slide level2">
 <h2>Connecting Flask to MongoDB: what’s new</h2>
@@ -1562,20 +1518,11 @@ Press CTRL+C to quit
 <li class="fragment"><code>{"_id": 0}</code> is a <em>projection</em> that leaves out MongoDB’s auto-generated <code>_id</code> field, which <code>jsonify</code> can’t convert to JSON.</li>
 <li class="fragment"><code>list(...)</code> around <code>.find()</code> is necessary because <code>find()</code> returns a <em>lazy cursor</em>, and <code>jsonify()</code> needs an actual list.</li>
 <li class="fragment">Flask doesn’t connect to any database by itself — <em>you</em> write the connection code, as above.</li>
-<li class="fragment">This is exactly the pattern your capstone’s <code>flask_app.py</code> uses: <code>list(db[COL1].find({}, {"_id": 0}))</code>.</li>
+<li class="fragment">Atlas → <em>Network Access</em> needs <code>0.0.0.0/0</code> (as Lab 9 allowed): Colab’s IP address changes every session.</li>
+<li class="fragment">Your capstone’s five JSON endpoints follow this same pattern.</li>
 </ul>
-</section>
-<section id="connecting-from-your-laptop-instead-of-colab" class="slide level2">
-<h2>Connecting from your laptop instead of Colab</h2>
-<p>In Lab 9, <code>pymongo</code> ran in Colab. Now it runs on your laptop, which can fail in two new ways:</p>
-<ul>
-<li class="fragment"><strong>Timeout connecting to the cluster:</strong> Atlas only accepts <em>IP addresses on its list</em>. In Atlas → <em>Network Access</em>, add your current IP (or <code>0.0.0.0/0</code>, as Lab 9 allowed).</li>
-<li class="fragment"><strong>macOS: <code>CERTIFICATE_VERIFY_FAILED</code>:</strong> Python from python.org ships <em>without its certificates set up</em>. Open <em>Applications → Python 3.x</em> and double-click <strong>Install Certificates.command</strong>, then try again.</li>
-</ul>
-<div class="fragment">
-<p>The connection string itself is the same one you used in Lab 9: Atlas → your cluster → <em>Connect → Drivers → Python</em>.</p>
 <aside class="notes">
-<p><strong>Timing: 4 min (code + sub-slide).</strong> Say plainly: “this slide is the shape of your capstone’s endpoints, just with different collection names and filters.” The “Flask doesn’t connect to a database by itself” bullet is a distractor in Final Q60 and Quiz 8 Q10.</p>
+<p><strong>Timing: 3 min (code + sub-slide).</strong> Say plainly: “this slide is the shape of your capstone’s endpoints, just with different collection names and filters.” The “Flask doesn’t connect to a database by itself” bullet is a distractor in Final Q60 and Quiz 8 Q10.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1587,7 +1534,6 @@ Press CTRL+C to quit
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-</div>
 </section>
 <section id="pause-discuss-why-does-this-route-fail" class="slide level2">
 <h2>Pause &amp; Discuss: Why Does This Route Fail?</h2>
@@ -1601,13 +1547,13 @@ Press CTRL+C to quit
 </div>
 <div class="callout-content">
 <p>A classmate writes this capstone endpoint:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a></a><span class="at">@app.route</span>(<span class="st">"/top-movies"</span>)</span>
-<span id="cb13-2"><a></a><span class="kw">def</span> top_movies():</span>
-<span id="cb13-3"><a></a>    docs <span class="op">=</span> db[<span class="st">"top_movies"</span>].find({}, {<span class="st">"_id"</span>: <span class="dv">0</span>})</span>
-<span id="cb13-4"><a></a>    <span class="cf">return</span> jsonify(docs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a></a><span class="at">@app.route</span>(<span class="st">"/top-movies"</span>)</span>
+<span id="cb11-2"><a></a><span class="kw">def</span> top_movies():</span>
+<span id="cb11-3"><a></a>    docs <span class="op">=</span> db[<span class="st">"top_movies"</span>].find({}, {<span class="st">"_id"</span>: <span class="dv">0</span>})</span>
+<span id="cb11-4"><a></a>    <span class="cf">return</span> jsonify(docs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ol type="1">
 <li>It crashes when you open it in a browser. Why?</li>
-<li>Once that’s fixed, a teammate sends it a <code>POST</code> request instead of a <code>GET</code>. What status code comes back, and which range is it in?</li>
+<li>Once that’s fixed, a classmate sends it a <code>POST</code> request instead of a <code>GET</code>. What status code comes back, and which range is it in?</li>
 <li>What goes wrong if you remove <code>{"_id": 0}</code>?</li>
 </ol>
 </div>
@@ -1648,12 +1594,56 @@ Press CTRL+C to quit
           display:block!important;
       }</style></aside>
 </section>
-<section id="the-full-pipeline-end-to-end" class="slide level2">
-<h2>The Full Pipeline — End to End</h2>
-
-<img data-src="diags/06-pipeline.svg" alt="Six boxes in two rows, connected by arrows in a snake shape. Top row, left to right: a gray box &quot;ratings.csv + movies.csv&quot; (captioned &quot;MovieLens data&quot;), an arrow labeled &quot;hdfs dfs -put&quot; to a blue box &quot;HDFS&quot; (&quot;Module 3&quot;), an arrow labeled &quot;%%spark cells&quot; to a blue box &quot;Spark, 5 aggregations&quot; (&quot;Module 4&quot;). An arrow labeled &quot;df.write.format(\&quot;mongodb\&quot;)&quot; goes down to the bottom row's right box, &quot;MongoDB Atlas, 5 collections&quot; (&quot;Module 5&quot;). Bottom row, right to left: an arrow labeled &quot;pymongo .find()&quot; to an orange box &quot;Flask API, 5 JSON routes&quot; (&quot;Module 6&quot;), then an arrow labeled &quot;/visualization&quot; to a green box &quot;Plotly dashboard, 8 panels&quot; (&quot;Module 6&quot;)." width="900" class="r-stretch"><p>This is Day One’s pipeline with the real commands filled in. Every stage is a technology you’ve <em>actually used</em>, not a label you didn’t recognize.</p>
+<section id="plotly-charts-from-a-dataframe" class="slide level2">
+<h2>Plotly: Charts from a DataFrame</h2>
+<p>Your capstone dashboard draws its charts with <strong>Plotly</strong>, a Python charting library.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb12-2"><a></a><span class="im">import</span> plotly.express <span class="im">as</span> px</span>
+<span id="cb12-3"><a></a></span>
+<span id="cb12-4"><a></a>df <span class="op">=</span> pd.DataFrame({<span class="st">"dept"</span>: [<span class="st">"Eng"</span>, <span class="st">"Sales"</span>, <span class="st">"HR"</span>, <span class="st">"Ops"</span>],</span>
+<span id="cb12-5"><a></a>                   <span class="st">"headcount"</span>: [<span class="dv">12</span>, <span class="dv">7</span>, <span class="dv">3</span>, <span class="dv">9</span>]})</span>
+<span id="cb12-6"><a></a></span>
+<span id="cb12-7"><a></a>fig <span class="op">=</span> px.bar(df, x<span class="op">=</span><span class="st">"dept"</span>, y<span class="op">=</span><span class="st">"headcount"</span>,</span>
+<span id="cb12-8"><a></a>             title<span class="op">=</span><span class="st">"Headcount by Department"</span>,</span>
+<span id="cb12-9"><a></a>             labels<span class="op">=</span>{<span class="st">"dept"</span>: <span class="st">"Department"</span>, <span class="st">"headcount"</span>: <span class="st">"Employees"</span>})</span>
+<span id="cb12-10"><a></a>fig.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><code>plotly.express</code> (<code>px</code>) turns a <em>DataFrame into a chart in one call</em>: name the DataFrame, then <em>which columns</em> go on <code>x</code> and <code>y</code>, as strings.</li>
+<li class="fragment"><code>title=</code> names the chart; <code>labels=</code> <em>renames the axes</em> (otherwise they show raw column names).</li>
+<li class="fragment"><code>fig.show()</code> draws it right in the notebook, and it’s <em>interactive</em>: hover, zoom, pan.</li>
+<li class="fragment">In the capstone the DataFrame comes from MongoDB: <code>pd.DataFrame(list(collection.find(...)))</code>.</li>
+</ul>
+</section>
+<section id="plotly-tables-and-tweaks" class="slide level2">
+<h2>Plotly: Tables and Tweaks</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a></a><span class="im">import</span> plotly.graph_objects <span class="im">as</span> go</span>
+<span id="cb13-2"><a></a></span>
+<span id="cb13-3"><a></a>fig <span class="op">=</span> go.Figure(go.Table(</span>
+<span id="cb13-4"><a></a>    header<span class="op">=</span><span class="bu">dict</span>(values<span class="op">=</span>[<span class="st">"Department"</span>, <span class="st">"Headcount"</span>]),</span>
+<span id="cb13-5"><a></a>    cells<span class="op">=</span><span class="bu">dict</span>(values<span class="op">=</span>[df[<span class="st">"dept"</span>], df[<span class="st">"headcount"</span>]])))</span>
+<span id="cb13-6"><a></a>fig.update_layout(title<span class="op">=</span><span class="st">"Headcount by Department"</span>)</span>
+<span id="cb13-7"><a></a>fig.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><code>plotly.graph_objects</code> (<code>go</code>) holds Plotly’s <em>lower-level building blocks</em>. You need it for <em>tables</em>.</li>
+<li class="fragment"><code>cells</code> takes <em>one list per column</em>, in the same order as the header — <em>column by column</em>, not row by row.</li>
+<li class="fragment"><code>fig.update_layout(...)</code> changes the whole figure: <code>title=</code>, <code>height=</code>, and <code>xaxis_tickangle=-40</code> for long axis labels.</li>
+<li class="fragment">Too many bars to read? Trim the DataFrame first in pandas: <code>df.sort_values("headcount", ascending=False).head(15)</code>.</li>
+</ul>
+</section>
+<section id="plotly-in-a-flask-page" class="slide level2">
+<h2>Plotly in a Flask Page</h2>
+<p><code>fig.show()</code> is for notebooks. A web page needs <strong>HTML</strong>, and a figure can produce it:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a></a><span class="at">@app.route</span>(<span class="st">"/chart"</span>)</span>
+<span id="cb14-2"><a></a><span class="kw">def</span> chart():</span>
+<span id="cb14-3"><a></a>    fig <span class="op">=</span> px.bar(df, x<span class="op">=</span><span class="st">"dept"</span>, y<span class="op">=</span><span class="st">"headcount"</span>, title<span class="op">=</span><span class="st">"Headcount"</span>)</span>
+<span id="cb14-4"><a></a>    <span class="cf">return</span> fig.to_html(include_plotlyjs<span class="op">=</span><span class="st">"cdn"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment">A Flask route can return <em>HTML</em>, not just JSON. The browser renders it as a page.</li>
+<li class="fragment"><code>include_plotlyjs="cdn"</code> makes the page <em>load Plotly’s JavaScript</em> from the web, which draws the chart in the browser.</li>
+<li class="fragment">In your capstone you only <em>build the seven <code>fig</code> objects</em> (Part 9). A provided helper turns them into HTML and lays them out as the 8-panel dashboard.</li>
+</ul>
 <aside class="notes">
-<p><strong>Timing: 4 min.</strong> Say “this is the pipeline from Week 1, Session 1, with every arrow now a command you’ve typed” — the closing slides come back to the original Day One version.</p>
+<p><strong>Timing: 6 min for the three Plotly slides.</strong> Run the first two live in a Colab cell — the hover/zoom moment lands better than describing it. This is the only place the course teaches Plotly, and the capstone’s Part 9 needs <code>px.bar</code> (5 charts) and <code>go.Table</code> (2 tables): the column-by-column <code>cells</code> rule is where students most often go wrong. The “Flask can return HTML” bullet is the false option in Final Q60 (“Flask can only serve JSON responses”). The <code>/chart</code> route is for reading, not running: adding it to an app that has already served requests needs the full re-run from the troubleshooting slide.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1666,20 +1656,39 @@ Press CTRL+C to quit
           display:block!important;
       }</style></aside>
 </section>
-<section id="lab-10-preview" class="slide level2">
-<h2>Lab 10 Preview</h2>
-<p><strong>Lab 10 (this Friday, Dec 4):</strong> the most important lab of the semester — upload the dataset to HDFS, get the capstone’s first Spark aggregation writing to MongoDB Atlas, and plan the remaining four.</p>
-<p>You’ll submit:</p>
+<section id="the-full-pipeline-end-to-end" class="slide level2">
+<h2>The Full Pipeline — End to End</h2>
+
+<img data-src="diags/06-pipeline.svg" alt="Five boxes in two rows, connected by arrows in a snake shape. Top row, left to right: a gray box &quot;ratings.csv + movies.csv&quot; (captioned &quot;MovieLens data&quot;), an arrow labeled &quot;downloaded in Colab&quot; to a blue box &quot;Spark, 5 aggregations&quot; (&quot;Module 4&quot;), an arrow labeled &quot;df.write.format(\&quot;mongodb\&quot;)&quot; to a blue box &quot;MongoDB Atlas, 5 collections&quot; (&quot;Module 5&quot;). An arrow labeled &quot;pymongo .find()&quot; goes down to the bottom row's right box, an orange box &quot;Flask API, 5 JSON routes&quot; (&quot;Module 6&quot;), then an arrow labeled &quot;/visualization&quot; points left to a green box &quot;Plotly dashboard, 8 panels&quot; (&quot;Module 6&quot;)." width="900" class="r-stretch"><p>This is the capstone’s pipeline with the real commands filled in. Every stage is a technology you’ve <em>actually used</em>, not a label you didn’t recognize.</p>
+<aside class="notes">
+<p><strong>Timing: 2 min.</strong> Say “this is the pipeline from Week 1, Session 1, with every arrow now a command you’ve typed” — the closing slides come back to the original Day One version. The Day One diagram still has HDFS (Module 3 taught it); the capstone itself starts from Spark, since HDFS was dropped from it on Dec 7, 2026.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="capstone-kickoff-preview" class="slide level2">
+<h2>Capstone Kickoff Preview</h2>
+<p><strong>This Friday, Dec 4:</strong> the capstone is assigned. It’s take-home and individual, and it’s <em>one Colab notebook</em>, <code>capstone.ipynb</code>: Spark → MongoDB (Parts 1–7), then Flask → Plotly dashboard (Parts 8–11). The brief, rubric and FAQ are inside it.</p>
+<p>Come ready to start in class, before Quiz 8:</p>
 <ul class="task-list">
-<li><label><input type="checkbox">Screenshot of <code>hdfs dfs -ls</code> showing <code>ratings.csv</code> and <code>movies.csv</code></label></li>
-<li><label><input type="checkbox">Screenshot of the Result 1 notebook cell finishing without errors</label></li>
-<li><label><input type="checkbox">Screenshot of your Result 1 collection in MongoDB Atlas</label></li>
-<li><label><input type="checkbox">Planning table for Results 2–5</label></li>
+<li><label><input type="checkbox">Your own Atlas <code>MONGO_URI</code> (Atlas → Connect → Drivers → Python)</label></li>
+<li><label><input type="checkbox">Your own copy of <code>capstone.ipynb</code> (File → Save a copy in Drive)</label></li>
+<li><label><input type="checkbox">Run Setup + Parts 1–2 and check the schema; open the empty dashboard (Parts 8–10)</label></li>
+<li><label><input type="checkbox">Result 1 written to your Atlas cluster</label></li>
+<li><label><input type="checkbox">A plan for Results 2–5 and the dashboard (Parts 8–9) before Dec 14</label></li>
 </ul>
 <div class="fragment">
-<p><strong>Capstone check-ins:</strong> Dec 7 (Spark + MongoDB), Dec 9 (Flask + 3 charts). <strong>Demo Day:</strong> Dec 11 — live dashboard in the browser.</p>
+<p><strong>Capstone check-ins:</strong> Dec 7 (Spark + MongoDB), Dec 9 (Flask + 3 charts), Dec 11 (last work session). <strong>Due:</strong> Mon Dec 14, 11:59 PM — graded from your notebook (with outputs and reflection) plus three screenshots.</p>
 <aside class="notes">
-<p><strong>Timing: 3 min.</strong> The checklist matches <code>labs/lab_10.md</code>’s submission list; the dates match <code>syllabus_draft.md</code>’s Capstone Week 15 table (Dec 7/9 work sessions, Dec 11 demos + submission).</p>
+<p><strong>Timing: 3 min.</strong> The checklist matches <code>capstone/README.md</code>’s “Getting Started (First-Day Checklist)” and the notebook’s Timeline; the dates match <code>syllabus_draft.md</code>’s Capstone Week 15 table (Dec 7/9/11 work sessions, Dec 14 submission).</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1766,12 +1775,16 @@ Press CTRL+C to quit
 <td>Python dict → JSON HTTP response; <code>, 201</code> for “Created”</td>
 </tr>
 <tr class="even">
+<td><code>px.bar</code> / <code>go.Table</code></td>
+<td>DataFrame → interactive bar chart / table; <code>fig.to_html()</code> puts it in a web page</td>
+</tr>
+<tr class="odd">
 <td>Full pipeline</td>
-<td>HDFS → Spark → MongoDB → Flask → Plotly</td>
+<td>Spark → MongoDB → Flask → Plotly</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Connects to:</strong> Lab 10, Checkpoint 8, Quiz 8, Final Q46–Q60, Capstone <code>flask_app.py</code></p>
+<p><strong>Connects to:</strong> Checkpoint 8, Quiz 8, Final Q46–Q60, Capstone <code>flask_app.py</code></p>
 <aside class="notes">
 <p><strong>Timing: 2 min.</strong> One-page review slide — point here first if a student asks for a Module 6 review before the final.</p>
 <style type="text/css">
@@ -1824,9 +1837,9 @@ Press CTRL+C to quit
         ↓
   Plotly Dashboard          ← the live answer to the licensing team's question</code></pre>
 <div class="fragment">
-<p>On Day One, every label on the right was jargon. Now each one is a module you’ve finished — and on <strong>December 11</strong> you demo it.</p>
+<p>On Day One, every label on the right was jargon. Now each one is a module you’ve finished — and by <strong>December 14</strong> you’ll have built the pipeline from Spark to the dashboard yourself.</p>
 <aside class="notes">
-<p><strong>Timing: 4 min for this closing beat.</strong> This is the exact diagram from Module 1’s “The Pipeline” slide — keep it identical so students recognize it. Give it a beat. Then say: “The content licensing team asked which genres to prioritize. Your dashboard answers that question with real data. That is what data engineers do.”</p>
+<p><strong>Timing: 3 min for this closing beat.</strong> This is the exact diagram from Module 1’s “The Pipeline” slide — keep it identical so students recognize it. Give it a beat. Then say: “The content licensing team asked which genres to prioritize. Your dashboard answers that question with real data. That is what data engineers do.”</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1867,7 +1880,7 @@ Press CTRL+C to quit
 </tr>
 <tr class="odd">
 <td>MapReduce + HDFS</td>
-<td>Labs 4–5, Checkpoint 3, Midterm, Lab 10</td>
+<td>Labs 4–5, Checkpoint 3, Midterm</td>
 </tr>
 <tr class="even">
 <td>PySpark DataFrames</td>
@@ -1887,9 +1900,9 @@ Press CTRL+C to quit
 </tr>
 </tbody>
 </table>
-<p>The capstone pipeline connects every module. Good luck on demo day.</p>
+<p>The capstone pipeline connects every module. Good luck — it’s due December 14.</p>
 <aside class="notes">
-<p><strong>Timing: 3 min.</strong> Close the semester here — no forward-reference needed, there’s no next module.</p>
+<p><strong>Timing: 2 min.</strong> Close the semester here — no forward-reference needed, there’s no next module.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
